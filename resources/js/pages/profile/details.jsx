@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 function Details({ formData, setFormData, gender }) {
     const { t } = useTranslation();
+    const asksChildren =
+        ['divorce', 'veuf'].includes(formData.etatMatrimonial) || (gender === 'male' && formData.etatMatrimonial === 'marie');
 
     useEffect(() => {
         if (gender === 'female' && formData.etatMatrimonial === 'marie') {
@@ -151,8 +153,8 @@ function Details({ formData, setFormData, gender }) {
                     </div>
                 </div>
 
-                {/* Divorce or widowed: children details */}
-                {(formData.etatMatrimonial === 'divorce' || formData.etatMatrimonial === 'veuf') && (
+                {/* Divorced, widowed or married (men only): children details */}
+                {asksChildren && (
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                         <div>
                             <label className="mb-2 block text-sm font-medium text-gray-700">Avez-vous des enfants ?</label>
@@ -199,6 +201,7 @@ function Details({ formData, setFormData, gender }) {
                                     />
                                 </div>
 
+                                {formData.etatMatrimonial !== 'marie' && (
                                 <div>
                                     <label className="mb-2 block text-sm font-medium text-gray-700">Tuteur des enfants</label>
                                     <p className="text-sm font-medium text-gray-700 mb-1" dir="rtl">وصي الأطفال</p>
@@ -220,6 +223,7 @@ function Details({ formData, setFormData, gender }) {
                                         <p className="mt-1 text-xs text-gray-500">Suggestion: pour une femme, tuteur souvent le père.</p>
                                     )}
                                 </div>
+                                )}
                             </>
                         )}
                     </div>

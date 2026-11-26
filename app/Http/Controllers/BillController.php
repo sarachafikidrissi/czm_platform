@@ -299,6 +299,7 @@ class BillController extends Controller
         $paginated = $query->paginate(10);
         $bills = $paginated->getCollection()
             ->map(fn (Bill $bill) => array_merge($this->mapBillRow($bill), [
+                'member_id' => $bill->user?->id,
                 'member_name' => $bill->user?->name,
                 'member_username' => $bill->user?->username,
             ]))

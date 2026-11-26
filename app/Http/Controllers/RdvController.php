@@ -161,6 +161,10 @@ class RdvController extends Controller
 
         $ref = (int) $proposition->reference_user_id;
         $comp = (int) $proposition->compatible_user_id;
+        if (User::areSameGender($ref, $comp)) {
+            return response()->json(['message' => 'Les deux profils sont du même sexe : RDV impossible.'], 422);
+        }
+
         $pairHasFailed = Rdv::pairHasFailedRdv($ref, $comp);
 
         $qualifiesMutual = $this->bothSidesAccepted($proposition)
@@ -249,6 +253,10 @@ class RdvController extends Controller
 
         $ref = (int) $failedRdv->reference_user_id;
         $comp = (int) $failedRdv->compatible_user_id;
+
+        if (User::areSameGender($ref, $comp)) {
+            return response()->json(['message' => 'Les deux profils sont du même sexe : RDV impossible.'], 422);
+        }
 
         if (! Rdv::pairHasFailedRdv($ref, $comp)) {
             return response()->json([

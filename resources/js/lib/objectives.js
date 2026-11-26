@@ -61,6 +61,8 @@ export function mapDetailsToHistory(type, data) {
       id: r.id,
       date: r.bill_date || r.created_at?.slice(0, 10) || '—',
       client: r.user_name || r.user_email || '—',
+      clientId: r.user_id ?? null,
+      clientUsername: r.user_username ?? null,
       country: r.country || '—',
       gender: formatMemberGender(r.gender),
       montant: parseFloat(r.total_amount) || 0,
@@ -73,6 +75,8 @@ export function mapDetailsToHistory(type, data) {
     const mapped = rows.map((r) => ({
       date: r.approved_at?.slice(0, 10) || '—',
       membre: r.name || '—',
+      membreId: r.id ?? null,
+      membreUsername: r.username ?? null,
       validePar: r.matchmaker_name || r.validated_by || '—',
     }));
     return { rows: mapped, total: mapped.length };

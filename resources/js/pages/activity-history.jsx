@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
@@ -98,11 +99,11 @@ export default function ActivityHistory({ user, activities, filters: initialFilt
 
     const activityTypeOptions = useMemo(
         () =>
-            ACTIVITY_TYPE_VALUES.map((value) => ({
+            ACTIVITY_TYPE_VALUES.filter((value) => !isClientView || value !== 'note').map((value) => ({
                 value,
                 label: t(`activityHistory.types.${value === '' ? 'all' : value}`),
             })),
-        [t],
+        [t, isClientView],
     );
 
     const [typeFilter, setTypeFilter] = useState(initialFilters?.type ?? '');
@@ -216,7 +217,7 @@ export default function ActivityHistory({ user, activities, filters: initialFilt
                                 <AvatarFallback>{user?.name?.charAt(0) || '?'}</AvatarFallback>
                             </Avatar>
                             <div>
-                                <p className="font-semibold">{user?.name}</p>
+                                {isClientView ? <p className="font-semibold">{user?.name}</p> : <ProfileLink user={user} nameClassName="font-semibold" />}
                                 {user?.membership_tier && (
                                     <Badge variant="destructive" className="text-xs">{user.membership_tier}</Badge>
                                 )}

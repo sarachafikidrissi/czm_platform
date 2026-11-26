@@ -403,6 +403,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/prospects/store', [\App\Http\Controllers\MatchmakerController::class, 'storeProspect'])->name('prospects.store');
         Route::get('/prospects/{user}/profile/edit', [\App\Http\Controllers\MatchmakerController::class, 'editProspectProfile'])->name('prospects.profile.edit');
         Route::post('/prospects/{user}/profile', [\App\Http\Controllers\MatchmakerController::class, 'updateProspectProfile'])->name('prospects.profile.update');
+        Route::post('/prospects/{user}/registration-info', [\App\Http\Controllers\MatchmakerController::class, 'updateRegistrationInfo'])->name('prospects.registration-info.update');
         Route::get('/prospects/{user}/activity', [\App\Http\Controllers\ActivityHistoryController::class, 'forUser'])->name('prospects.activity');
         Route::get('/prospects/{user}/subscription', [\App\Http\Controllers\MatchmakerController::class, 'createSubscriptionPage'])->name('prospects.subscription');
         Route::post('/prospects/{user}/validate', [\App\Http\Controllers\MatchmakerController::class, 'validateProspect'])->name('prospects.validate');

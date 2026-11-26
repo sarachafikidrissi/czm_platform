@@ -355,6 +355,12 @@ class PropositionController extends Controller
 
         $referenceUser = User::select('id', 'assigned_matchmaker_id')->findOrFail($data['reference_user_id']);
         $compatibleUser = User::select('id', 'assigned_matchmaker_id')->findOrFail($data['compatible_user_id']);
+        if (User::areSameGender((int) $referenceUser->id, (int) $compatibleUser->id)) {
+            return response()->json([
+                'message' => MatchmakingResultsPayloadService::RESTRICTION_LABELS['same_gender'],
+                'error' => 'same_gender',
+            ], 422);
+        }
         // Never propose to a prospect (validated or rejected) or a deactivated account.
         if ($blocked = MatchmakingResultsPayloadService::propositionBlockedFor(User::with('profile')->find($compatibleUser->id))) {
             return response()->json([
@@ -550,6 +556,12 @@ class PropositionController extends Controller
 
         $referenceUser = User::select('id', 'assigned_matchmaker_id')->findOrFail($referenceUserId);
         $compatibleUser = User::select('id', 'assigned_matchmaker_id')->findOrFail($compatibleUserId);
+        if (User::areSameGender((int) $referenceUser->id, (int) $compatibleUser->id)) {
+            return response()->json([
+                'message' => MatchmakingResultsPayloadService::RESTRICTION_LABELS['same_gender'],
+                'error' => 'same_gender',
+            ], 422);
+        }
         if ($this->hasBlockingRdvForEitherProfile((int) $referenceUser->id, (int) $compatibleUser->id)) {
             return response()->json([
                 'message' => self::MESSAGE_ACTIVE_RDV_IN_PROGRESS,

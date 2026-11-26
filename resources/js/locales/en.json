@@ -1,4 +1,10 @@
 {
+    "profileLink": {
+        "title": "Open {{name}}'s profile",
+        "description": "Where do you want to open this profile?",
+        "sameTab": "In this tab",
+        "newTab": "In a new tab"
+    },
     "common": {
         "dashboard": "Dashboard",
         "profile": "Profile",

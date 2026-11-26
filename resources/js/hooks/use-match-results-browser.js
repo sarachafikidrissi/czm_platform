@@ -14,7 +14,7 @@ const toOption = (item) => ({ value: String(item.id), label: item.name });
  *
  * - No criteria: the compatible results already loaded (`rows`), 6 per page.
  * - A name (2+ characters), an agency or a matchmaker: searches the whole base of opposite-gender
- *   profiles on the server (`searchUrl`), 6 per page. Profiles that cannot be proposed come back with
+ *   validated profiles (never prospects) on the server (`searchUrl`), 6 per page. Profiles that cannot be proposed come back with
  *   a `restriction` flag; profiles missing from the compatible results get `outside_compatible`.
  *   Without `searchUrl` (viewer not allowed to search) the criteria filter the loaded rows instead.
  *

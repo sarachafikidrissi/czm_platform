@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
@@ -696,7 +697,7 @@ export default function ProspectsDispatch() {
                                                 onCheckedChange={() => toggleProspect(p)}
                                             />
                                         </TableCell>
-                                        <TableCell className="px-5 font-medium">{p.name}</TableCell>
+                                        <TableCell className="px-5 font-medium"><ProfileLink user={p} inTable /></TableCell>
                                         <TableCell className="px-5">{p.gender || 'N/A'}</TableCell>
                                         <TableCell className="px-5">{p.country}</TableCell>
                                         <TableCell className="px-5">{p.city}</TableCell>

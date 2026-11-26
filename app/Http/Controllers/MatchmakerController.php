@@ -11,6 +11,7 @@ use App\Models\Bill;
 use App\Models\MatchmakerNote;
 use App\Models\MatrimonialPack;
 use App\Models\Proposition;
+use App\Models\PropositionRequest;
 use App\Models\Rdv;
 use App\Models\TransferRequest;
 use App\Models\User;
@@ -36,6 +37,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Inertia\Inertia;
 
@@ -164,17 +166,8 @@ class MatchmakerController extends Controller
             $matrimonialPacks = \App\Models\MatrimonialPack::all(['id', 'name', 'duration']);
         }
 
-        // Decrypt CNI for prospects who already provided it (for validation form display)
-        $prospects->each(function ($prospect) {
-            if ($prospect->profile && $prospect->profile->cin) {
-                try {
-                    $prospect->profile->cin_decrypted = Crypt::decryptString($prospect->profile->cin);
-                } catch (\Exception $e) {
-                    // If decryption fails, mark as not provided
-                    $prospect->profile->cin_decrypted = null;
-                }
-            }
-        });
+        // Identity document for the validation form, only for viewers allowed to see it
+        $prospects->each(fn ($prospect) => $prospect->profile?->revealIdentityDocumentTo($me, $prospect));
 
         return Inertia::render('matchmaker/prospects', [
             'prospects' => $prospects,
@@ -1053,16 +1046,8 @@ class MatchmakerController extends Controller
             $prospect->has_bill = $prospect->latestBill?->status === 'unpaid';
         });
 
-        // Decrypt document number for validation update form prefill
-        $prospects->each(function ($prospect) {
-            if ($prospect->profile && $prospect->profile->cin) {
-                try {
-                    $prospect->profile->cin_decrypted = Crypt::decryptString($prospect->profile->cin);
-                } catch (\Exception $e) {
-                    $prospect->profile->cin_decrypted = null;
-                }
-            }
-        });
+        // Identity document for the validation update form, only for viewers allowed to see it
+        $prospects->each(fn ($prospect) => $prospect->profile?->revealIdentityDocumentTo($me, $prospect));
 
         // Add expiring_in_3_days flag to each prospect
         $today = \Carbon\Carbon::today();
@@ -1766,7 +1751,7 @@ class MatchmakerController extends Controller
             ->keyBy('user_id');
 
         // Transform the collection to add additional data
-        $prospects->getCollection()->transform(function ($prospect) use ($pendingTransferRequests) {
+        $prospects->getCollection()->transform(function ($prospect) use ($pendingTransferRequests, $me) {
             // Add pending transfer request info
             $transferRequest = $pendingTransferRequests->get($prospect->id);
             $prospect->pending_transfer_request = $transferRequest ? [
@@ -1778,15 +1763,8 @@ class MatchmakerController extends Controller
                 ] : null,
             ] : null;
 
-            // Decrypt CNI for prospects who already provided it (for validation form display)
-            if ($prospect->profile && $prospect->profile->cin) {
-                try {
-                    $prospect->profile->cin_decrypted = Crypt::decryptString($prospect->profile->cin);
-                } catch (\Exception $e) {
-                    // If decryption fails, mark as not provided
-                    $prospect->profile->cin_decrypted = null;
-                }
-            }
+            // Identity document for the validation form, only for viewers allowed to see it
+            $prospect->profile?->revealIdentityDocumentTo($me, $prospect);
 
             return $prospect;
         });
@@ -2181,7 +2159,7 @@ class MatchmakerController extends Controller
         }
 
         $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:255|unique:'.User::class, // users.name is unique in the database
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'phone' => 'required|string|max:20',
             'gender' => 'required|string|in:male,female,other,prefer-not-to-say',
@@ -2350,6 +2328,7 @@ class MatchmakerController extends Controller
         return Inertia::render('matchmaker/edit-prospect-profile', [
             'prospect' => $prospect,
             'profile' => $profileData,
+            'canEditRegistrationInfo' => ! $prospect->hasAnyRole(['admin', 'manager', 'matchmaker']),
         ]);
     }
 
@@ -2421,20 +2400,9 @@ class MatchmakerController extends Controller
 
         $prospect = User::findOrFail($id);
 
-        // Check authorization
-        if ($me->hasRole('admin')) {
-            // Admin can update any prospect profile
-        } elseif ($roleName === 'matchmaker') {
-            // Matchmaker can only update prospects assigned to them
-            if ($prospect->assigned_matchmaker_id !== $me->id) {
-                abort(403, 'You can only update prospects assigned to you.');
-            }
-        } elseif ($roleName === 'manager') {
-            // Manager can update prospects that are NOT dispatched to matchmakers
-            // (i.e., assigned_matchmaker_id is null) OR assigned to them
-            if ($prospect->assigned_matchmaker_id !== null && $prospect->assigned_matchmaker_id !== $me->id) {
-                abort(403, 'You cannot edit prospects that are dispatched to matchmakers.');
-            }
+        // Same rule as opening the form (editProspectProfile).
+        if (! app(UserProfileActionPolicy::class)->editProfile($me, $prospect)->allowed()) {
+            abort(403, 'You are not authorized to edit this profile.');
         }
 
         $request->validate([
@@ -2485,6 +2453,92 @@ class MatchmakerController extends Controller
         $profile->save();
 
         return redirect()->back()->with('success', 'Profil mis à jour avec succès');
+    }
+
+    /**
+     * Correct the information a member entered at registration (name, email, phone, gender, country, city).
+     * Same people as the profile form (editProfile); the username never changes, so existing links keep working.
+     */
+    public function updateRegistrationInfo(Request $request, $id)
+    {
+        $me = Auth::user();
+        $prospect = User::findOrFail($id);
+
+        // Members only: this form must never change a staff account's login.
+        if ($prospect->hasAnyRole(['admin', 'manager', 'matchmaker'])
+            || ! app(UserProfileActionPolicy::class)->editProfile($me, $prospect)->allowed()) {
+            abort(403, 'Vous ne pouvez pas modifier les informations d\'inscription de ce profil.');
+        }
+
+        if (is_string($request->email)) {
+            $request->merge(['email' => Str::lower($request->email)]);
+        }
+
+        // A married man who becomes a woman needs another marital status: a woman's profile is never "married".
+        $needsMaritalStatus = $request->gender === 'female' && $prospect->gender !== 'female'
+            && $prospect->profile?->etat_matrimonial === 'marie';
+
+        // Same rules as registration, but a value that was never filled may stay empty.
+        $data = $request->validate([
+            // users.name is unique in the database
+            'name' => ['required', 'string', 'max:255', Rule::unique(User::class)->ignore($prospect->id)],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($prospect->id)],
+            'phone' => [Rule::requiredIf(filled($prospect->phone)), 'nullable', 'string', 'max:20'],
+            'gender' => 'required|string|in:male,female,other,prefer-not-to-say',
+            'country' => [Rule::requiredIf(filled($prospect->country)), 'nullable', 'string', 'max:100'],
+            'city' => [Rule::requiredIf(filled($prospect->city)), 'nullable', 'string', 'max:100'],
+            'maritalStatus' => [Rule::requiredIf($needsMaritalStatus), 'nullable', 'in:celibataire,divorce,veuf'],
+        ], [
+            'name.unique' => 'Cet identifiant est déjà utilisé par une autre personne.',
+            'email.unique' => 'Cet email est déjà utilisé par une autre personne.',
+            'maritalStatus.required' => 'Choisissez l\'état matrimonial : « Marié(e) » est réservé aux profils masculins.',
+        ]);
+        $maritalStatus = $data['maritalStatus'] ?? null;
+        unset($data['maritalStatus']);
+        $data['phone'] ??= ''; // users.phone is not nullable
+
+        DB::transaction(function () use ($prospect, $data, $maritalStatus) {
+            $user = User::query()->lockForUpdate()->findOrFail($prospect->id);
+            $genderChanged = $user->gender !== $data['gender'];
+
+            if ($genderChanged && (Proposition::hasActiveProposition((int) $user->id)
+                || PropositionRequest::hasOpenRequestInvolving((int) $user->id)
+                || Rdv::hasBlockingRdvForUser((int) $user->id))) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'gender' => ['Le sexe ne peut pas être modifié : ce profil a une proposition active, une demande de proposition ouverte, ou un RDV en cours ou réussi.'],
+                ]);
+            }
+
+            $user->fill($data);
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+            }
+            $user->save();
+
+            $profile = $genderChanged ? \App\Models\Profile::where('user_id', $user->id)->lockForUpdate()->first() : null;
+            if ($profile) {
+                // Answers that the new gender does not allow (see steps 2 and 3 of the profile form).
+                if ($user->gender === 'female' && $profile->etat_matrimonial === 'marie') {
+                    // Checked again on the locked rows: the profile may have become "married" after the form was
+                    // validated (another staff member saving step 2). Never leave it without a marital status.
+                    if ($maritalStatus === null) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'maritalStatus' => ['Choisissez l\'état matrimonial : « Marié(e) » est réservé aux profils masculins.'],
+                        ]);
+                    }
+                    $profile->etat_matrimonial = $maritalStatus;
+                    if ($maritalStatus === 'celibataire') {
+                        $profile->fill(['has_children' => false, 'children_count' => null, 'children_guardian' => null]);
+                    }
+                }
+                if ($profile->situation_matrimoniale_recherche) {
+                    $profile->situation_matrimoniale_recherche = \App\Models\Profile::soughtSituations($profile->situation_matrimoniale_recherche, $user->gender);
+                }
+                $profile->save();
+            }
+        });
+
+        return redirect()->back()->with('success', 'Informations d\'inscription mises à jour.');
     }
 
     // Validation methods for each step (similar to ProfileController)
@@ -2544,11 +2598,7 @@ class MatchmakerController extends Controller
             }
         }
 
-        $prospectId = $request->route('user');
-        $prospectGender = $prospectId instanceof \App\Models\User
-            ? $prospectId->gender
-            : \App\Models\User::query()->whereKey($prospectId)->value('gender');
-        if ($prospectGender === 'female' && $request->etatMatrimonial === 'marie') {
+        if ($this->routeUserGender($request) === 'female' && $request->etatMatrimonial === 'marie') {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'etatMatrimonial' => ['La situation marié(e) est réservée aux profils masculins.'],
             ]);
@@ -2561,10 +2611,23 @@ class MatchmakerController extends Controller
             }
         }
 
+        // Married men: same question, without the guardian
+        if ($request->etatMatrimonial === 'marie' && $request->boolean('hasChildren')) {
+            $rules['childrenCount'] = 'required|integer|min:1|max:20';
+        }
+
         if (in_array($request->string('heardAboutUs')->toString(), ['pub', 'recommande', 'commercial_terrain'])) {
             $rules['heardAboutReference'] = 'required|string|max:255';
         }
         $request->validate($rules);
+    }
+
+    /** Gender of the profile being edited (the {user} of the staff form routes). */
+    private function routeUserGender(Request $request): ?string
+    {
+        $user = $request->route('user');
+
+        return $user instanceof User ? $user->gender : User::query()->whereKey($user)->value('gender');
     }
 
     private function validateStep3ForStaff(Request $request)
@@ -2577,9 +2640,8 @@ class MatchmakerController extends Controller
         ];
         $request->validate($rules);
 
-        $situationMatrimonialeRecherche = $request->situationMatrimonialeRecherche;
-        $situationArray = is_string($situationMatrimonialeRecherche) ? json_decode($situationMatrimonialeRecherche, true) : $situationMatrimonialeRecherche;
-        if (! is_array($situationArray) || count($situationArray) === 0) {
+        $situationArray = \App\Models\Profile::soughtSituations($request->situationMatrimonialeRecherche, $this->routeUserGender($request));
+        if (count($situationArray) === 0) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'situationMatrimonialeRecherche' => ['Au moins une situation matrimoniale doit être sélectionnée.'],
             ]);
@@ -2685,7 +2747,7 @@ class MatchmakerController extends Controller
         $profile->loisirs = $request->loisirs;
         $profile->has_children = $request->boolean('hasChildren');
         $profile->children_count = $request->childrenCount;
-        $profile->children_guardian = $request->childrenGuardian;
+        $profile->children_guardian = $request->etatMatrimonial === 'marie' ? null : $request->childrenGuardian;
         $profile->hijab_choice = $request->hijabChoice;
         $profile->veil = $request->input('veil');
         $profile->specific_veil_wish = $request->input('specificVeilWish');
@@ -2711,15 +2773,8 @@ class MatchmakerController extends Controller
         $profile->age_minimum = $request->ageMinimum;
         $profile->age_maximum = $request->ageMaximum;
 
-        $situationMatrimonialeRecherche = $request->situationMatrimonialeRecherche;
-        if (is_string($situationMatrimonialeRecherche)) {
-            $decoded = json_decode($situationMatrimonialeRecherche, true);
-            $profile->situation_matrimoniale_recherche = is_array($decoded) ? $decoded : [$situationMatrimonialeRecherche];
-        } else {
-            $profile->situation_matrimoniale_recherche = is_array($situationMatrimonialeRecherche) ? $situationMatrimonialeRecherche : [$situationMatrimonialeRecherche];
-        }
-
-        $savedSituations = is_array($profile->situation_matrimoniale_recherche) ? $profile->situation_matrimoniale_recherche : [];
+        $savedSituations = \App\Models\Profile::soughtSituations($request->situationMatrimonialeRecherche, $this->routeUserGender($request));
+        $profile->situation_matrimoniale_recherche = $savedSituations;
         $profile->recherche_enfants = count(array_intersect($savedSituations, ['divorce', 'veuf'])) > 0
             ? $request->input('rechercheEnfants')
             : null;
@@ -3492,7 +3547,8 @@ class MatchmakerController extends Controller
     /**
      * Search the whole base of opposite-gender profiles for User A (not only the compatible results):
      * by name / username / email, agency and matchmaker, 6 per page, scored like the results.
-     * Prospects, rejected, deactivated or incomplete profiles are listed with a flag and cannot be proposed.
+     * Same statuses as the engine: prospects (rejected or not validated) are never listed. Deactivated or
+     * incomplete members are listed with a flag and cannot be proposed.
      */
     public function searchMatchmakingProfiles(Request $request, $userAId)
     {
@@ -3522,6 +3578,7 @@ class MatchmakerController extends Controller
         $query = User::query()
             ->where('id', '!=', $userA->id)
             ->where('gender', $userA->gender === 'male' ? 'female' : 'male')
+            ->whereIn('status', MatchmakingService::CANDIDATE_STATUSES)
             // Profiles only: staff accounts also carry the "user" role.
             ->whereHas('roles', fn ($q) => $q->where('name', 'user'))
             ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['admin', 'manager', 'matchmaker']))

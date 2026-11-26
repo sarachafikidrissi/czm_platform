@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useState, useMemo } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Badge } from '@/components/ui/badge';
@@ -187,13 +188,13 @@ export default function TransferRequests() {
                                                         <img
                                                             src={getProfilePicture(request.user)}
                                                             alt={request.user?.name}
-                                                            className="w-10 h-10 rounded-full object-cover"
+                                                            className="w-10 h-10 shrink-0 rounded-full object-cover"
                                                             onError={(e) => {
                                                                 e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(request.user?.name || 'User')}&background=random`;
                                                             }}
                                                         />
                                                         <div>
-                                                            <div className="font-medium">{request.user?.name}</div>
+                                                            <div className="font-medium"><ProfileLink user={request.user} inTable /></div>
                                                             <div className="text-sm text-muted-foreground">
                                                                 {request.user?.city && request.user?.country 
                                                                     ? `${request.user.city}, ${request.user.country}`
@@ -335,13 +336,13 @@ export default function TransferRequests() {
                                                         <img
                                                             src={getProfilePicture(request.user)}
                                                             alt={request.user?.name}
-                                                            className="w-10 h-10 rounded-full object-cover"
+                                                            className="w-10 h-10 shrink-0 rounded-full object-cover"
                                                             onError={(e) => {
                                                                 e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(request.user?.name || 'User')}&background=random`;
                                                             }}
                                                         />
                                                         <div>
-                                                            <div className="font-medium">{request.user?.name}</div>
+                                                            <div className="font-medium"><ProfileLink user={request.user} inTable /></div>
                                                             <div className="text-sm text-muted-foreground">
                                                                 {request.user?.city && request.user?.country 
                                                                     ? `${request.user.city}, ${request.user.country}`
@@ -434,7 +435,7 @@ export default function TransferRequests() {
                                     </div>
                                     <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 w-full px-2 sm:px-0">
                                         <div className="text-center sm:text-left flex-1">
-                                            <h2 className="text-lg sm:text-xl font-semibold break-words">{selectedUserForInfo.name}</h2>
+                                            <h2 className="text-lg sm:text-xl font-semibold break-words"><ProfileLink user={selectedUserForInfo} /></h2>
                                             <p className="text-xs sm:text-sm text-muted-foreground break-all">{selectedUserForInfo.email}</p>
                                         </div>
                                         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">

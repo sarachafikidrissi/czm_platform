@@ -6,6 +6,8 @@ import { ChevronRight, Info } from 'lucide-react';
 import { propositionToastFr } from '@/lib/proposition-toast-messages';
 import { MATCH_PRIMARY } from '@/lib/matchmaking-result-display';
 
+const nameWithUsername = (person) => (person?.username ? `${person.name} (@${person.username})` : person?.name);
+
 /**
  * @param {object} props
  * @param {{ id: number, name?: string }} props.userA
@@ -114,7 +116,7 @@ export default function MatchmakingProposeRequestModals({
                                     />
                                     <div className="flex flex-col gap-0.5">
                                         <span className="text-sm font-normal text-foreground">Envoyer au profil de référence</span>
-                                        <span className="text-xs text-muted-foreground">{userA?.name}</span>
+                                        <span className="text-xs break-words text-muted-foreground">{nameWithUsername(userA)}</span>
                                     </div>
                                 </label>
                                 <label
@@ -130,7 +132,7 @@ export default function MatchmakingProposeRequestModals({
                                     />
                                     <div className="flex flex-col gap-0.5">
                                         <span className="text-sm font-normal text-foreground">Envoyer au profil compatible</span>
-                                        <span className="text-xs text-muted-foreground">{proposeMatch?.user?.name}</span>
+                                        <span className="text-xs break-words text-muted-foreground">{nameWithUsername(proposeMatch?.user)}</span>
                                     </div>
                                 </label>
                             </div>
@@ -183,7 +185,7 @@ export default function MatchmakingProposeRequestModals({
                                 <Info className="h-3.5 w-3.5" />
                             </span>
                             <p className="text-sm leading-snug" style={{ color: '#7a2230' }}>
-                                Profil compatible : <span className="font-semibold">{requestMatch?.user?.name}</span>
+                                Profil compatible : <span className="font-semibold break-words">{nameWithUsername(requestMatch?.user)}</span>
                                 {' • '}
                                 Matchmaker :{' '}
                                 <span className="font-semibold">{requestMatch?.assigned_matchmaker?.name || 'N/A'}</span>

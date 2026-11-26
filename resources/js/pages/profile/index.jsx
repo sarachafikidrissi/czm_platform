@@ -90,6 +90,8 @@ export default function Profile({ auth, profile, isValidated = false }) {
                 if ((formData.etatMatrimonial === 'divorce' || formData.etatMatrimonial === 'veuf') && formData.hasChildren === true) {
                     if (!formData.childrenCount || !formData.childrenGuardian) return false;
                 }
+                // Married men: no guardian question
+                if (formData.etatMatrimonial === 'marie' && formData.hasChildren === true && !formData.childrenCount) return false;
                 return true;
             case 3:
                 const soughtSituations = Array.isArray(formData.situationMatrimonialeRecherche)
@@ -100,7 +102,7 @@ export default function Profile({ auth, profile, isValidated = false }) {
                 const ageValid = formData.ageMinimum && formData.ageMaximum && 
                     parseInt(formData.ageMaximum) > parseInt(formData.ageMinimum);
                 const childrenPreferenceValid = !(soughtSituations.includes('divorce') || soughtSituations.includes('veuf')) || !!formData.rechercheEnfants;
-                return ageValid && formData.situationMatrimonialeRecherche && childrenPreferenceValid;
+                return ageValid && soughtSituations.length > 0 && childrenPreferenceValid;
             case 4:
                 return true; // Photo is optional for validation
             default:
@@ -293,7 +295,7 @@ export default function Profile({ auth, profile, isValidated = false }) {
                     <div className="rounded-lg bg-card p-6 shadow-md sm:p-8 max-h-[600px] overflow-y-auto ">
                         {currentStep === 1 && <PersonalInfo {...stepProps} />}
                         {currentStep === 2 && <Details {...stepProps} gender={auth?.user?.gender} />}
-                        {currentStep === 3 && <PartnerInfo {...stepProps} />}
+                        {currentStep === 3 && <PartnerInfo {...stepProps} gender={auth?.user?.gender} />}
                         {currentStep === 4 && <UploadPicture {...stepProps} />}
                     </div>
 

@@ -567,6 +567,7 @@ class ObjectiveController extends Controller
                             return [
                                 'id' => $user->id,
                                 'name' => $user->name,
+                                'username' => $user->username,
                                 'email' => $user->email,
                                 'phone' => $user->phone,
                                 'status' => $user->status,
@@ -592,6 +593,7 @@ class ObjectiveController extends Controller
                             return [
                                 'id' => $user->id,
                                 'name' => $user->name,
+                                'username' => $user->username,
                                 'email' => $user->email,
                                 'phone' => $user->phone,
                                 'status' => $user->status,
@@ -616,6 +618,7 @@ class ObjectiveController extends Controller
                             return [
                                 'id' => $user->id,
                                 'name' => $user->name,
+                                'username' => $user->username,
                                 'email' => $user->email,
                                 'phone' => $user->phone,
                                 'status' => $user->status,
@@ -653,6 +656,7 @@ class ObjectiveController extends Controller
                                     return [
                                         'id' => $user->id,
                                         'name' => $user->name,
+                                        'username' => $user->username,
                                         'email' => $user->email,
                                         'phone' => $user->phone,
                                         'status' => $user->status,
@@ -941,7 +945,7 @@ class ObjectiveController extends Controller
     private function venteBillRelations(bool $withMatchmaker = false): array
     {
         $relations = [
-            'user:id,name,email,gender,country',
+            'user:id,name,username,email,gender,country',
             'user.profile:id,user_id,pays_residence',
             'profile:id,user_id,pays_residence',
         ];
@@ -968,7 +972,9 @@ class ObjectiveController extends Controller
         $payload = [
             'id' => $bill->id,
             'bill_number' => $bill->bill_number,
+            'user_id' => $bill->user?->id,
             'user_name' => $bill->user->name ?? 'N/A',
+            'user_username' => $bill->user?->username,
             'user_email' => $bill->user->email ?? 'N/A',
             'country' => $this->resolveBillMemberCountry($bill),
             'gender' => $bill->user?->gender,

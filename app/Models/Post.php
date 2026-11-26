@@ -2,12 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SerializesPublicUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Post extends Model
 {
+    use SerializesPublicUser;
+
+    /** Authors are staff: the "choose a matchmaker" page shows their email, agency and start date. */
+    protected function publicUserExtraFields(): array
+    {
+        return ['email', 'agency', 'created_at'];
+    }
+
     protected $fillable = [
         'user_id',
         'agency_id',

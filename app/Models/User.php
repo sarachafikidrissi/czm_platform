@@ -66,6 +66,11 @@ class User extends Authenticatable
         'password',
         'password_reveal',
         'remember_token',
+        'cin_hash',
+        'identity_card_front_hash',
+        'identity_card_back_hash',
+        'identity_card_front_path',
+        'identity_card_back_path',
     ];
 
     /**
@@ -82,6 +87,14 @@ class User extends Authenticatable
             'matchmaker_assignment_history' => 'array',
             'is_traite' => 'boolean',
         ];
+    }
+
+    /** Two profiles that can never be paired: same known gender (an unknown gender is not checked). */
+    public static function areSameGender(int $firstId, int $secondId): bool
+    {
+        $genders = static::query()->whereKey([$firstId, $secondId])->pluck('gender')->filter();
+
+        return $genders->count() === 2 && $genders->unique()->count() === 1 && in_array($genders->first(), ['male', 'female'], true);
     }
 
     public function profile()

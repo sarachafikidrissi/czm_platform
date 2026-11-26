@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
     DropdownMenu,
@@ -351,13 +352,7 @@ function RequestLinks({ links, onPropose, onRespond, t }) {
                                       matchmaker: link.from_matchmaker?.name || '',
                                   })
                                 : t(REQUEST_LINK_LABELS[link.status] || REQUEST_LINK_LABELS.pending)}{' '}
-                            {person?.username ? (
-                                <Link href={`/profile/${person.username}`} className="text-[#890505] underline-offset-2 hover:underline">
-                                    {person.name}
-                                </Link>
-                            ) : (
-                                <span className="text-[#1d2230]">{person?.name}</span>
-                            )}
+                            <ProfileLink user={person} nameClassName="text-[#890505] underline-offset-2" fallback="" />
                         </span>
                         {link.can_respond && (
                             <Button
@@ -497,7 +492,8 @@ export default function StaffProfileHeader({ user, displayName, avatarUrl, packN
                             </div>
                         )}
                         <div className="min-w-0">
-                            <h1 className="text-2xl font-extrabold leading-tight">{displayName}</h1>
+                            <h1 className="text-2xl font-extrabold leading-tight break-words">{displayName}</h1>
+                            {user?.username && <p className="w-full text-sm break-all text-muted-foreground">@{user.username}</p>}
                             {meta && <div className="mt-0.5 text-sm font-semibold text-[#5d6372]">{meta}</div>}
                             <div className="mt-2 flex flex-wrap gap-1.5">
                                 <Pill className={stage.className} icon={stage.icon}>

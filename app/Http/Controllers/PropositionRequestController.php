@@ -477,6 +477,12 @@ class PropositionRequestController extends Controller
             return redirect()->back()->with('error', 'Veuillez sélectionner qui organise le rendez-vous.');
         }
 
+        if ($data['status'] === 'accepted' && User::areSameGender((int) $propositionRequest->reference_user_id, (int) $propositionRequest->compatible_user_id)) {
+            throw ValidationException::withMessages([
+                'accept' => [MatchmakingResultsPayloadService::RESTRICTION_LABELS['same_gender']],
+            ]);
+        }
+
         if ($data['status'] === 'accepted') {
             // RDV in progress on my profile, or an active proposition on either profile, blocks accepting.
             $acceptBlock = self::acceptBlockReason($propositionRequest, (int) $me->id);

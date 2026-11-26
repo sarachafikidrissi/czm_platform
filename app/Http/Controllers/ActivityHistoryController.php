@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\UserActivity;
+use App\Policies\UserProfileActionPolicy;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,7 +22,8 @@ class ActivityHistoryController extends Controller
     public function indexForStaff(Request $request)
     {
         $me = $request->user();
-        if (! $me->hasRole('admin') && ! $me->hasRole('manager') && ! $me->hasRole('matchmaker')) {
+        // Staff accounts still pending (self-registration) see no profile's history.
+        if (! UserProfileActionPolicy::isApprovedStaff($me)) {
             abort(403);
         }
 
@@ -31,6 +33,9 @@ class ActivityHistoryController extends Controller
 
         if ($me->hasRole('matchmaker')) {
             $query->where('assigned_matchmaker_id', $me->id);
+        } elseif ($me->hasRole('manager') && ! $me->agency_id) {
+            // Without an agency, "same agency" would match every profile that has none: only the ones they validated.
+            $query->where('validated_by_manager_id', $me->id);
         } elseif ($me->hasRole('manager')) {
             $matchmakerIds = User::role('matchmaker')->where('agency_id', $me->agency_id)->pluck('id');
             $query->where(function ($q) use ($me, $matchmakerIds) {
@@ -85,13 +90,14 @@ class ActivityHistoryController extends Controller
 
     /**
      * Show activity history for the authenticated client (own activities).
+     * Staff notes are left out: they are only for the assigned matchmaker, the manager and the admin.
      */
     public function own(Request $request): Response
     {
         $user = $request->user();
         $this->authorize('viewUserActivities', $user);
 
-        return $this->index($request, $user);
+        return $this->index($request, $user, false);
     }
 
     /**
@@ -113,9 +119,9 @@ class ActivityHistoryController extends Controller
         return redirect()->route('staff.activity', $queryParams);
     }
 
-    private function index(Request $request, User $targetUser): Response
+    private function index(Request $request, User $targetUser, bool $withNotes = true): Response
     {
-        [$userPayload, $activitiesData, $filters] = $this->buildActivityPayload($request, $targetUser);
+        [$userPayload, $activitiesData, $filters] = $this->buildActivityPayload($request, $targetUser, $withNotes);
 
         return Inertia::render('activity-history', [
             'user' => $userPayload,
@@ -124,10 +130,11 @@ class ActivityHistoryController extends Controller
         ]);
     }
 
-    private function buildActivityPayload(Request $request, User $targetUser): array
+    private function buildActivityPayload(Request $request, User $targetUser, bool $withNotes = true): array
     {
         $query = UserActivity::query()
             ->where('user_id', $targetUser->id)
+            ->when(! $withNotes, fn ($q) => $q->where('type', '!=', UserActivity::TYPE_NOTE))
             ->with(['performer' => fn ($q) => $q->select('id', 'name')])
             ->orderBy('created_at', 'desc');
 

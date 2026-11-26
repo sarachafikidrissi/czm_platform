@@ -270,6 +270,11 @@ class ProfileController extends Controller
             }
         }
 
+        // Married men: same question, without the guardian
+        if ($request->etatMatrimonial === 'marie' && $request->boolean('hasChildren')) {
+            $rules['childrenCount'] = 'required|integer|min:1|max:20';
+        }
+
         // If pub, recommande or commercial_terrain is selected, require reference / commercial code
         if (in_array($request->string('heardAboutUs')->toString(), ['pub', 'recommande', 'commercial_terrain'])) {
             $rules['heardAboutReference'] = 'required|string|max:255';
@@ -288,9 +293,8 @@ class ProfileController extends Controller
         $request->validate($rules);
         
         // Validate that at least one situation is selected
-        $situationMatrimonialeRecherche = $request->situationMatrimonialeRecherche;
-        $situationArray = is_string($situationMatrimonialeRecherche) ? json_decode($situationMatrimonialeRecherche, true) : $situationMatrimonialeRecherche;
-        if (!is_array($situationArray) || count($situationArray) === 0) {
+        $situationArray = Profile::soughtSituations($request->situationMatrimonialeRecherche, Auth::user()?->gender);
+        if (count($situationArray) === 0) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'situationMatrimonialeRecherche' => ['Au moins une situation matrimoniale doit être sélectionnée.'],
             ]);
@@ -387,7 +391,7 @@ class ProfileController extends Controller
         $profile->loisirs = $request->loisirs;
         $profile->has_children = $request->boolean('hasChildren');
         $profile->children_count = $request->childrenCount;
-        $profile->children_guardian = $request->childrenGuardian;
+        $profile->children_guardian = $request->etatMatrimonial === 'marie' ? null : $request->childrenGuardian;
         $profile->hijab_choice = $request->hijabChoice;
         $profile->veil = $request->veil;
         $profile->specific_veil_wish = $request->specificVeilWish;
@@ -415,17 +419,8 @@ class ProfileController extends Controller
         $profile->age_minimum = $request->ageMinimum;
         $profile->age_maximum = $request->ageMaximum;
         
-        // Handle situationMatrimonialeRecherche as array or string
-        $situationMatrimonialeRecherche = $request->situationMatrimonialeRecherche;
-        if (is_string($situationMatrimonialeRecherche)) {
-            // Try to decode JSON, if fails use as single value
-            $decoded = json_decode($situationMatrimonialeRecherche, true);
-            $profile->situation_matrimoniale_recherche = is_array($decoded) ? $decoded : [$situationMatrimonialeRecherche];
-        } else {
-            $profile->situation_matrimoniale_recherche = is_array($situationMatrimonialeRecherche) ? $situationMatrimonialeRecherche : [$situationMatrimonialeRecherche];
-        }
-
-        $savedSituations = is_array($profile->situation_matrimoniale_recherche) ? $profile->situation_matrimoniale_recherche : [];
+        $savedSituations = Profile::soughtSituations($request->situationMatrimonialeRecherche, Auth::user()?->gender);
+        $profile->situation_matrimoniale_recherche = $savedSituations;
         $profile->recherche_enfants = count(array_intersect($savedSituations, ['divorce', 'veuf'])) > 0
             ? $request->input('rechercheEnfants')
             : null;

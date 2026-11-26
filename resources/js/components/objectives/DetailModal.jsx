@@ -1,5 +1,6 @@
 // resources/js/components/objectives/DetailModal.jsx
 import { Receipt, Inbox } from 'lucide-react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { router } from '@inertiajs/react';
 import { mad, KPI_META } from '@/lib/objectives';
 import { Modal, ModalHeader } from './Modal';
@@ -68,7 +69,7 @@ export default function DetailModal({ open, onClose, isMobile, kpi, period, load
                   onClick={() => openBill(r.id)}
                 >
                   <td className="px-5 py-2.5 font-mono text-neutral-500">{r.date}</td>
-                  <td className="px-3 py-2.5 text-neutral-800">{r.client}</td>
+                  <td className="px-3 py-2.5 text-neutral-800"><ProfileLink user={{ id: r.clientId, name: r.client, username: r.clientUsername }} inTable /></td>
                   <td className="px-3 py-2.5 text-neutral-600">{r.country}</td>
                   <td className="px-3 py-2.5 text-neutral-600">{r.gender}</td>
                   <td className="px-3 py-2.5 text-right font-mono text-neutral-800">{mad(r.montant)}</td>
@@ -97,7 +98,7 @@ export default function DetailModal({ open, onClose, isMobile, kpi, period, load
               {rows.map((r, i) => (
                 <tr key={i} className="hover:bg-neutral-50/60">
                   <td className="px-5 py-2.5 font-mono text-neutral-500">{r.date}</td>
-                  <td className="px-3 py-2.5 text-neutral-800">{r.membre}</td>
+                  <td className="px-3 py-2.5 text-neutral-800"><ProfileLink user={{ id: r.membreId, name: r.membre, username: r.membreUsername }} inTable /></td>
                   <td className="px-5 py-2.5 text-right text-neutral-500">{r.validePar}</td>
                 </tr>
               ))}

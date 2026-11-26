@@ -1,4 +1,5 @@
 import { ProspectProfileActionsModals } from '@/components/prospect-profile-actions-modals';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { ProspectTraiteBadge } from '@/components/prospect-traite-badge';
 import { UntreatedProspectsBanner, UntreatedProspectsClearPill } from '@/components/untreated-prospects-banner';
 import { withUntreatedCount } from '@/components/untreated-prospect-badge';
@@ -487,7 +488,7 @@ export default function AgencyProspects() {
                                       </div>
                                       <CardContent className="space-y-3 p-4">
                                           <div>
-                                              <h3 className="text-lg font-semibold">{p.name}</h3>
+                                              <h3 className="text-lg font-semibold"><ProfileLink user={p} /></h3>
                                               {p.rejection_reason && (
                                                   <p className="text-error mt-1 line-clamp-2 text-xs" title={p.rejection_reason}>
                                                       {p.rejection_reason}
@@ -628,7 +629,7 @@ export default function AgencyProspects() {
                                               ))
                                             : prospectsData.map((p) => (
                                                   <TableRow key={p.id} className="h-16 border-b border-slate-100 hover:bg-slate-50/70">
-                                                      <TableCell className="px-5 font-medium text-slate-900">{p.name}</TableCell>
+                                                      <TableCell className="px-5 font-medium text-slate-900"><ProfileLink user={p} inTable /></TableCell>
                                                       <TableCell className="px-5 text-slate-600">{p.gender || 'N/A'}</TableCell>
                                                       <TableCell className="px-5 text-slate-600">{p.email || 'N/A'}</TableCell>
                                                       <TableCell className="hidden px-5 text-slate-600 md:table-cell">{p.phone || 'N/A'}</TableCell>

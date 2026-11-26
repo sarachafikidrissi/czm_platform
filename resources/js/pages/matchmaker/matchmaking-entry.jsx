@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '@/layouts/app-layout';
@@ -180,7 +181,7 @@ export default function MatchmakingEntry({ prospects, search: initialSearch = ''
 
                 {/* Cards View */}
                 {viewMode === 'cards' && (
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,max(17rem,calc((100%-2rem)/3))),1fr))]">
                         {prospectsData.length === 0 ? (
                             <div className="col-span-full py-12 text-center">
                                 <p className="text-muted-foreground">
@@ -209,8 +210,8 @@ export default function MatchmakingEntry({ prospects, search: initialSearch = ''
                                                     className="h-16 w-16 shrink-0 rounded-full object-cover"
                                                 />
                                                 <div className="min-w-0 flex-1">
-                                                    <CardTitle className="truncate text-lg font-semibold">
-                                                        {prospect.name}
+                                                    <CardTitle className="text-lg font-semibold">
+                                                        <ProfileLink user={prospect} />
                                                     </CardTitle>
                                                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                                                         <Badge className={`text-xs ${genreBadgeClass}`}>
@@ -330,7 +331,7 @@ export default function MatchmakingEntry({ prospects, search: initialSearch = ''
                                                                 alt={prospect.name}
                                                                 className="h-10 w-10 shrink-0 rounded-full object-cover"
                                                             />
-                                                            <span className="font-medium text-foreground">{prospect.name}</span>
+                                                            <ProfileLink user={prospect} inTable nameClassName="font-medium text-foreground" />
                                                         </div>
                                                     </TableCell>
                                                     <TableCell className="px-4 py-3 align-middle">

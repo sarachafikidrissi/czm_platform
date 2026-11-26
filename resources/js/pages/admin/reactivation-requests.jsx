@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '@/layouts/app-layout';
@@ -200,7 +201,7 @@ export default function ReactivationRequests() {
                                             <TableCell className="font-medium">
                                                 <div className="flex items-center gap-2">
                                                     <User className="w-4 h-4 text-muted-foreground" />
-                                                    {request.user?.name || t('common.notAvailable')}
+                                                    <ProfileLink user={request.user} inTable fallback={t('common.notAvailable')} />
                                                 </div>
                                             </TableCell>
                                             <TableCell>

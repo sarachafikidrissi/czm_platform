@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -429,7 +430,7 @@ export default function MatchmakerProspects() {
                                 prospects.map((prospect) => (
                                 <TableRow key={prospect.id} className={statusFilter === 'rejected' ? 'bg-error-light' : ''}>
                                     <TableCell><input type="checkbox" className="accent-primary" /></TableCell>
-                                    <TableCell className="font-medium">{prospect.name}</TableCell>
+                                    <TableCell className="font-medium"><ProfileLink user={prospect} inTable /></TableCell>
                                     <TableCell className="text-muted-foreground">{new Date(prospect.created_at ?? Date.now()).toLocaleDateString()}</TableCell>
                                     <TableCell>{prospect.phone}</TableCell>
                                     <TableCell className="hidden xl:table-cell text-sm">{getCommercialCodeDisplay(prospect)}</TableCell>

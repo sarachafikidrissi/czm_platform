@@ -285,8 +285,10 @@ class UserController extends Controller
             });
         }
 
-        // Load notes and evaluation
-        $notes = \App\Models\MatchmakerNote::where('user_id', $user->id)
+        // Load notes and evaluation (never sent to a viewer who may not read them, not even hidden in the page)
+        $canViewNotes = $currentUser && $userRole === 'user'
+            && app(UserProfileActionPolicy::class)->viewNotes($currentUser, $user)->allowed();
+        $notes = ! $canViewNotes ? collect() : \App\Models\MatchmakerNote::where('user_id', $user->id)
             ->with('author:id,name,username')
             ->orderBy('created_at', 'desc')
             ->get()
@@ -302,8 +304,10 @@ class UserController extends Controller
                 ];
             });
 
-        $evaluation = \App\Models\MatchmakerEvaluation::where('user_id', $user->id)->first();
         $evaluationAccessLevel = $this->evaluationAccessLevel($currentUser, $user);
+        $evaluation = $evaluationAccessLevel === 'none'
+            ? null
+            : \App\Models\MatchmakerEvaluation::where('user_id', $user->id)->first();
 
         // Format photos for frontend - ensure photos are loaded
         $currentUser = Auth::user();
@@ -652,6 +656,7 @@ class UserController extends Controller
             ]);
             // Validation form lists (only when this viewer may validate the prospect from its profile).
             if ($profileAbilities['actions']['validerProspect']['allowed'] ?? false) {
+                $user->profile?->revealIdentityDocumentTo($currentUser, $user);
                 $validationServices = \App\Models\Service::all(['id', 'name']);
                 $validationPacks = \App\Models\MatrimonialPack::all(['id', 'name', 'duration']);
             }
@@ -672,11 +677,17 @@ class UserController extends Controller
             $user->makeHidden(['phone']);
         }
 
+        // Member email: the member and approved staff only, never another member.
+        if ($userRole === 'user' && $currentUser?->id !== $user->id && ! UserProfileActionPolicy::isApprovedStaff($currentUser)) {
+            $user->makeHidden(['email']);
+        }
+
         return Inertia::render('user/profile', [
             'user' => $user,
             'profile' => $user->profile,
             'agency' => $displayAgency,
             'matchmakerNotes' => $notes,
+            'canViewNotes' => (bool) $canViewNotes,
             'matchmakerEvaluation' => $evaluation,
             'evaluationAccessLevel' => $evaluationAccessLevel,
             'photos' => $photos,

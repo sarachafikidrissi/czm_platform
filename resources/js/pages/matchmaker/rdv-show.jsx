@@ -1,4 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Head, router, usePage } from '@inertiajs/react';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -305,16 +306,13 @@ function ProfileRow({ user, label, showPhone = true }) {
                 </Avatar>
                 <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="break-words text-base font-semibold leading-snug text-slate-900">{user.name}</h3>
+                        <h3 className="text-base font-semibold leading-snug text-slate-900"><ProfileLink user={user} usernameClassName="text-sm" /></h3>
                         {user.status && (
                             <Badge variant="outline" className="shrink-0 text-xs">
                                 {MEMBER_STATUS_LABELS[user.status] || user.status}
                             </Badge>
                         )}
                     </div>
-                    {user.username && (
-                        <p className="truncate text-sm text-muted-foreground">@{user.username}</p>
-                    )}
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                         {genderLabel && (
                             <span className="flex items-center gap-1">

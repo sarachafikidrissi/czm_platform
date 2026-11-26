@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { SearchableMultiSelect } from '@/components/ui/searchable-multi-select';
 
-function PartnerInfo({ formData, setFormData }) {
+function PartnerInfo({ formData, setFormData, gender }) {
     const { t } = useTranslation();
     const [countries, setCountries] = useState([]);
     const [countryCodeToCities, setCountryCodeToCities] = useState({});
@@ -17,6 +17,16 @@ function PartnerInfo({ formData, setFormData }) {
         : formData.situationMatrimonialeRecherche
           ? [formData.situationMatrimonialeRecherche]
           : [];
+    // A man looks for a woman, and a woman's profile is never "married": the choice is not offered.
+    const situationOptions = ['celibataire', 'marie', 'divorce', 'veuf'].filter((option) => option !== 'marie' || gender !== 'male');
+    const hasUnofferedMarried = gender === 'male' && soughtSituations.includes('marie');
+    useEffect(() => {
+        if (!hasUnofferedMarried) return;
+        setFormData((prev) => ({
+            ...prev,
+            situationMatrimonialeRecherche: [].concat(prev.situationMatrimonialeRecherche || []).filter((option) => option !== 'marie'),
+        }));
+    }, [hasUnofferedMarried, setFormData]);
     const showsChildrenPreference = soughtSituations.some((option) => option === 'divorce' || option === 'veuf');
 
     // Initialize selected countries from formData
@@ -310,7 +320,7 @@ function PartnerInfo({ formData, setFormData }) {
                 <div>
                     <label className="mb-2 block text-sm font-medium text-gray-700">{t('profile.soughtMatrimonialSituation')} *</label>
                     <div className="flex flex-wrap gap-6">
-                        {['celibataire', 'marie', 'divorce', 'veuf'].map((option) => {
+                        {situationOptions.map((option) => {
                             const currentValue = Array.isArray(formData.situationMatrimonialeRecherche) 
                                 ? formData.situationMatrimonialeRecherche 
                                 : (formData.situationMatrimonialeRecherche ? [formData.situationMatrimonialeRecherche] : []);

@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -938,7 +939,7 @@ export default function ValidatedProspects() {
                                 </div>
                                 <CardContent className="p-4 space-y-3">
                                     <div>
-                                        <h3 className="font-semibold text-lg">{u.name}</h3>
+                                        <h3 className="font-semibold text-lg"><ProfileLink user={u} /></h3>
                                     </div>
                                     
                                     <div className="flex items-start gap-2 text-sm text-muted-foreground">
@@ -1147,7 +1148,7 @@ export default function ValidatedProspects() {
                                                 key={u.id}
                                                 className="h-16 border-b border-slate-100 hover:bg-slate-50/70"
                                             >
-                                                <TableCell className="px-5 font-medium text-slate-900">{u.name}</TableCell>
+                                                <TableCell className="px-5 font-medium text-slate-900"><ProfileLink user={u} inTable /></TableCell>
                                                 <TableCell className="px-5 text-slate-600">{u.gender || 'N/A'}</TableCell>
                                                 {/* <TableCell>{u.email || 'N/A'}</TableCell> */}
                                                 <TableCell className="hidden md:table-cell px-5 text-slate-600">{u.phone || 'N/A'}</TableCell>
@@ -1664,7 +1665,7 @@ export default function ValidatedProspects() {
                                     <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
                                 </div>
                                 <div>
-                                    <div className="text-sm font-semibold text-slate-900">{selectedUserForInfo.name}</div>
+                                    <div className="text-sm font-semibold text-slate-900"><ProfileLink user={selectedUserForInfo} /></div>
                                     <div className="text-xs text-muted-foreground"><span  className='text-md font-bold'>Email : </span>{selectedUserForInfo.email}</div>
                                 </div>
                             </div>

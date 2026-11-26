@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Search, User, X, ArrowUpDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import axios from 'axios';
+import { OpenProfileDialog } from '@/components/profile/ProfileLink';
 import { cn } from '@/lib/utils';
 
 interface SearchUser {
@@ -35,8 +36,10 @@ export function GlobalSearch({ role }: GlobalSearchProps) {
     const [users, setUsers] = useState<SearchUser[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [selectedIndex, setSelectedIndex] = useState(-1);
+    const [profileToOpen, setProfileToOpen] = useState<SearchUser | null>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
     const resultsRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
 
     // Only show for staff roles
     const shouldShow = ['admin', 'matchmaker', 'manager'].includes(role);
@@ -94,6 +97,7 @@ export function GlobalSearch({ role }: GlobalSearchProps) {
                 e.preventDefault();
                 setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
             } else if (e.key === 'Enter' && selectedIndex >= 0 && users[selectedIndex]) {
+                e.preventDefault();
                 handleUserClick(users[selectedIndex]);
             }
         };
@@ -160,7 +164,7 @@ export function GlobalSearch({ role }: GlobalSearchProps) {
     }, [shouldShow]);
 
     const handleUserClick = (user: SearchUser) => {
-        window.open(`/profile/${user.username}`, '_blank', 'noopener,noreferrer');
+        setProfileToOpen(user);
         setIsOpen(false);
         setSearchQuery('');
         setUsers([]);
@@ -192,6 +196,7 @@ export function GlobalSearch({ role }: GlobalSearchProps) {
             {/* Search Trigger Button */}
             <div className="px-3">
                 <button
+                    ref={triggerRef}
                     onClick={() => setIsOpen(true)}
                     className="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-white/80 transition-colors group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:w-[30px] group-data-[collapsible=icon]:h-[30px] group-data-[collapsible=icon]:px-0"
                     title="Search users (⌘K)"
@@ -295,8 +300,8 @@ export function GlobalSearch({ role }: GlobalSearchProps) {
                                                     )} />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <div className="flex items-center gap-2">
-                                                        <p className="font-medium text-black truncate">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <p className="font-medium text-black break-words">
                                                             {user.name}
                                                         </p>
                                                         {user.role && (
@@ -329,7 +334,7 @@ export function GlobalSearch({ role }: GlobalSearchProps) {
                                                             </span>
                                                         ) : null}
                                                     </div>
-                                                    <p className="text-sm text-gray-600 truncate">
+                                                    <p className="text-sm text-gray-600 break-all">
                                                         @{user.username}
                                                     </p>
                                                     <div className="flex items-center gap-4 mt-1 text-xs text-gray-500">
@@ -372,6 +377,7 @@ export function GlobalSearch({ role }: GlobalSearchProps) {
                     </div>
                 </div>
             )}
+            <OpenProfileDialog user={profileToOpen} onClose={() => setProfileToOpen(null)} returnFocusRef={triggerRef} />
         </>
     );
 }

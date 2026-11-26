@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -134,17 +135,7 @@ export default function BillShow() {
                     <Card className="border border-rose-100/60 shadow-sm">
                         <CardContent className="py-4 text-sm">
                             <span className="text-muted-foreground">Membre : </span>
-                            {bill.user.username ? (
-                                <button
-                                    type="button"
-                                    className="font-medium text-[#890505] hover:underline"
-                                    onClick={() => router.visit(`/profile/${bill.user.username}`)}
-                                >
-                                    {bill.user.name}
-                                </button>
-                            ) : (
-                                <span className="font-medium">{bill.user.name}</span>
-                            )}
+                            <ProfileLink user={bill.user} nameClassName="font-medium text-[#890505]" />
                         </CardContent>
                     </Card>
                 )}
@@ -155,7 +146,7 @@ export default function BillShow() {
                             <CardTitle className="text-base text-rose-900">Informations de facturation</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-2 text-sm">
-                            <p><span className="text-muted-foreground">Nom :</span> {bill.user?.name ?? '—'}</p>
+                            <p><span className="text-muted-foreground">Nom :</span> {isStaff ? <ProfileLink user={bill.user} /> : (bill.user?.name ?? '—')}</p>
                             <p><span className="text-muted-foreground">Email :</span> {bill.user?.email ?? '—'}</p>
                             <p><span className="text-muted-foreground">Téléphone :</span> {bill.user?.phone ?? '—'}</p>
                             <p><span className="text-muted-foreground">Ville :</span> {bill.user?.city ?? '—'}</p>

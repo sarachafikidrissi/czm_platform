@@ -1,4 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -82,10 +83,10 @@ function ProfileHero({ referenceUser, compatibleUser, compact = false }) {
     const nameClass = compact ? 'text-sm font-semibold' : 'text-base font-semibold';
 
     return (
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:gap-3">
             {[referenceUser, compatibleUser].map((u, i) =>
                 u ? (
-                    <div key={i} className="flex min-w-0 flex-1 items-center gap-2">
+                    <div key={i} className="flex min-w-[min(100%,13rem)] flex-1 items-center gap-2">
                         {i === 1 && (
                             <Heart className="hidden h-4 w-4 shrink-0 text-rose-400 sm:block" aria-hidden />
                         )}
@@ -95,7 +96,7 @@ function ProfileHero({ referenceUser, compatibleUser, compact = false }) {
                             className={`${avatarSize} shrink-0 rounded-full object-cover ring-2 ring-white`}
                         />
                         <div className="min-w-0">
-                            <div className={`truncate text-slate-900 ${nameClass}`}>{u.name}</div>
+                            <ProfileLink user={u} nameClassName={`text-slate-900 ${nameClass}`} />
                             <div className="text-xs text-muted-foreground">{i === 0 ? 'Référence' : 'Compatible'}</div>
                         </div>
                     </div>

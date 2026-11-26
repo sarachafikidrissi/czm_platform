@@ -20,6 +20,12 @@ function AuthorLink({ person, className = '', children }) {
     );
 }
 
+// A person's @username, shown next to their name.
+function Username({ person }) {
+    if (!person?.username) return null;
+    return <span className="text-muted-foreground ms-1 text-xs font-normal break-all">@{person.username}</span>;
+}
+
 export default function PostCard({ post, activity }) {
     const isActivity = Boolean(activity);
     const { auth } = usePage().props;
@@ -601,7 +607,10 @@ export default function PostCard({ post, activity }) {
                             )}
                         </div>
                         <div>
-                            <h3 className="font-semibold text-red-800 hover:underline">{displayUser?.name || 'Unknown User'}</h3>
+                            <h3 className="font-semibold text-red-800 hover:underline">
+                                {displayUser?.name || 'Unknown User'}
+                                <Username person={displayUser} />
+                            </h3>
                             <p className="text-muted-foreground text-sm">{formatTimeAgo(displayCreatedAt)}</p>
                         </div>
                     </AuthorHeader>
@@ -625,6 +634,7 @@ export default function PostCard({ post, activity }) {
                                             <Link href={`/profile/${person.username}`} className="font-semibold text-[#890505] hover:underline">
                                                 {person.name}
                                             </Link>
+                                            <Username person={person} />
                                         </span>
                                     ))
                                 ) : (
@@ -803,6 +813,7 @@ export default function PostCard({ post, activity }) {
                                                                 <AuthorLink person={comment.user} className="hover:underline">
                                                                     {comment.user?.name || 'Unknown User'}
                                                                 </AuthorLink>
+                                                                <Username person={comment.user} />
                                                             </h4>
                                                             <p className="text-foreground mt-1 text-sm">{comment.content}</p>
                                                         </div>
@@ -920,6 +931,7 @@ export default function PostCard({ post, activity }) {
                                                                             <AuthorLink person={reply.user} className="hover:underline">
                                                                                 {reply.user?.name || 'Unknown User'}
                                                                             </AuthorLink>
+                                                                            <Username person={reply.user} />
                                                                         </h5>
                                                                         <p className="text-foreground mt-1 text-xs">{reply.content}</p>
                                                                     </div>
@@ -1044,6 +1056,7 @@ export default function PostCard({ post, activity }) {
                                                 >
                                                     {comment.user?.name || 'Utilisateur'}
                                                 </a>
+                                                <Username person={comment.user} />
                                                 <p className="text-foreground mt-0.5 text-sm">{comment.content}</p>
                                                 <span className="text-muted-foreground text-xs">{formatTimeAgoLong(comment.created_at)}</span>
                                             </div>
@@ -1081,6 +1094,7 @@ export default function PostCard({ post, activity }) {
                                                             >
                                                                 {reply.user?.name || 'Utilisateur'}
                                                             </a>
+                                                            <Username person={reply.user} />
                                                             <p className="text-foreground mt-0.5 text-sm">{reply.content}</p>
                                                             <span className="text-muted-foreground text-xs">{formatTimeAgoLong(reply.created_at)}</span>
                                                         </div>
@@ -1148,7 +1162,8 @@ export default function PostCard({ post, activity }) {
                                                     )}
                                                 </div>
                                                 <div className="min-w-0 flex-1">
-                                                    <span className="text-foreground truncate font-medium">{user?.name || 'Utilisateur'}</span>
+                                                    <span className="text-foreground font-medium break-words">{user?.name || 'Utilisateur'}</span>
+                                                    <Username person={user} />
                                                 </div>
                                                 <span className="text-muted-foreground shrink-0 text-xs">
                                                     {formatTimeAgoLong(like.created_at)}

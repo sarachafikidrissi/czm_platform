@@ -1,4 +1,5 @@
 import CreatePost from '@/components/posts/CreatePost';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { ProspectProfileActionsModals } from '@/components/prospect-profile-actions-modals';
 import { useProspectProfileActions } from '@/hooks/use-prospect-profile-actions';
 import MatchmakingFiltersSheet from '@/components/matchmaking/MatchmakingFiltersSheet';
@@ -60,6 +61,7 @@ export default function UserProfile({
     resultFilterOptions = null,
     propositionToRespond = null,
     evaluationAccessLevel = 'none',
+    canViewNotes = false,
     memberProposition = null,
     latestMemberProposition = null,
     memberPropositionVisible = false,
@@ -2412,7 +2414,7 @@ export default function UserProfile({
                                                                     </Button>
                                                                 </div>
                                                             ) : isEnrichedStaffMatchmaking || (viewerIsMatchmaker && profileResultsBrowser.serverMode) ? (
-                                                                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                                                <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,max(17rem,calc((100%-2rem)/3))),1fr))]">
                                                                     {profileResultsBrowser.pageRows.map((match) => {
                                                                         const isActivePairCard =
                                                                             Boolean(memberProposition?.exists || memberRdv?.exists) &&
@@ -2459,30 +2461,32 @@ export default function UserProfile({
                                                                     })}
                                                                 </div>
                                                             ) : (
-                                                                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                                                <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,max(17rem,calc((100%-2rem)/3))),1fr))]">
                                                                     {profileResultsBrowser.pageRows.map((match) => (
                                                                         <Card
                                                                             key={match.user.id}
                                                                             className="hover:shadow-md transition-shadow"
                                                                         >
                                                                             <CardContent className="p-4">
-                                                                                <div className="mb-3 flex items-start gap-3">
-                                                                                    <img
-                                                                                        src={getMatchProfilePicture(match.user, match.profile)}
-                                                                                        alt={match.user.name}
-                                                                                        className="h-12 w-12 rounded-full object-cover"
-                                                                                    />
-                                                                                    <div className="min-w-0 flex-1">
-                                                                                        <h4 className="truncate text-sm font-semibold">
-                                                                                            {match.user.name}
-                                                                                        </h4>
-                                                                                        <p className="truncate text-xs text-gray-500">
-                                                                                            {match.user.email}
-                                                                                        </p>
+                                                                                <div className="mb-3 flex flex-wrap items-start gap-3">
+                                                                                    <div className="flex min-w-[min(100%,10.5rem)] flex-1 items-start gap-3">
+                                                                                        <img
+                                                                                            src={getMatchProfilePicture(match.user, match.profile)}
+                                                                                            alt={match.user.name}
+                                                                                            className="h-12 w-12 shrink-0 rounded-full object-cover"
+                                                                                        />
+                                                                                        <div className="min-w-0 flex-1">
+                                                                                            <h4 className="text-sm font-semibold">
+                                                                                                <ProfileLink user={match.user} />
+                                                                                            </h4>
+                                                                                            <p className="truncate text-xs text-gray-500">
+                                                                                                {match.user.email}
+                                                                                            </p>
+                                                                                        </div>
                                                                                     </div>
                                                                                     <Badge
                                                                                         variant="outline"
-                                                                                        className={`${getScoreColor(match.score)} text-xs font-semibold`}
+                                                                                        className={`${getScoreColor(match.score)} ml-auto shrink-0 text-xs font-semibold`}
                                                                                     >
                                                                                         {Number(match.score).toFixed(1)}%
                                                                                     </Badge>
@@ -2631,9 +2635,9 @@ export default function UserProfile({
                                 {userRole === 'user' && (
                                     <TabsList
                                         className={`grid h-auto w-full rounded-none border-b bg-white p-0 ${
-                                            canViewEvaluation && canViewPhotos
+                                            canViewNotes && canViewPhotos
                                                 ? 'grid-cols-5'
-                                                : canViewEvaluation
+                                                : canViewNotes
                                                   ? 'grid-cols-4'
                                                   : canViewPhotos
                                                     ? 'grid-cols-4'
@@ -2666,12 +2670,12 @@ export default function UserProfile({
                                                 Photos
                                             </TabsTrigger>
                                         )}
-                                        {canViewEvaluation && (
+                                        {canViewNotes && (
                                             <TabsTrigger
                                                 value="notes"
                                                 className={tabActiveClassName}
                                             >
-                                                Notes et Évaluation du Matchmaker
+                                                {canViewEvaluation ? 'Notes et Évaluation du Matchmaker' : 'Notes du Matchmaker'}
                                             </TabsTrigger>
                                         )}
                                     </TabsList>
@@ -3363,7 +3367,7 @@ export default function UserProfile({
                                                                     { value: 'marie', label: t('profile.matrimonialSituationMarried') },
                                                                     { value: 'divorce', label: t('profile.matrimonialSituationDivorced') },
                                                                     { value: 'veuf', label: t('profile.matrimonialSituationWidowed') },
-                                                                ].map((option) => {
+                                                                ].filter((option) => option.value !== 'marie' || user?.gender !== 'male').map((option) => {
                                                                     const selectedValues = Array.isArray(user?.profile?.situation_matrimoniale_recherche)
                                                                         ? user.profile.situation_matrimoniale_recherche
                                                                         : user?.profile?.situation_matrimoniale_recherche
@@ -3549,15 +3553,15 @@ export default function UserProfile({
                                     </TabsContent>
                                 )}
 
-                                {/* Notes & Evaluation Tab for users - Only visible to authorized staff */}
-                                {userRole === 'user' && canViewEvaluation && (
+                                {/* Notes & Evaluation Tab: notes for every staff viewer, evaluation for authorized staff */}
+                                {userRole === 'user' && canViewNotes && (
                                     <TabsContent value="notes" className="mt-6 space-y-6">
                                         <Card className="border-gray-200 bg-white">
                                             <CardContent className="p-6">
                                                 <h3 className="mb-4 text-lg font-semibold text-gray-900">
-                                                    {t('profile.userProfile.notesAndEvaluation')}
+                                                    {canViewEvaluation ? t('profile.userProfile.notesAndEvaluation') : 'Notes du Matchmaker'}
                                                 </h3>
-                                                {!canManageEvaluation && (
+                                                {canViewEvaluation && !canManageEvaluation && (
                                                     <div className="mb-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                                                         Vue seule: cet acces est accorde suite a une demande de proposition acceptee.
                                                     </div>
@@ -3582,7 +3586,7 @@ export default function UserProfile({
                                                                                         {n.contact_type === 'distance' ? 'À distance' : 'Présentiel'}
                                                                                     </span>
                                                                                 )}
-                                                                                {n.created_during_validation && (
+                                                                                {Boolean(n.created_during_validation) && (
                                                                                     <span className="ml-2 inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
                                                                                         Prise lors de la validation
                                                                                     </span>
@@ -3597,7 +3601,7 @@ export default function UserProfile({
                                                                                     {n.contact_type === 'distance' ? 'À distance' : 'Présentiel'}
                                                                                 </div>
                                                                             )}
-                                                                            {n.created_during_validation && (
+                                                                            {Boolean(n.created_during_validation) && (
                                                                                 <div className="text-xs text-gray-600">
                                                                                     <span className="font-medium">Contexte:</span> Cette note a été
                                                                                     prise lors de la validation du prospect
@@ -3697,6 +3701,7 @@ export default function UserProfile({
                                                 )}
 
                                                 {/* Evaluation - Editable for assigned matchmaker or manager who validated the prospect */}
+                                                {canViewEvaluation && (
                                                 <form onSubmit={canManageEvaluation ? saveEvaluation : (e) => e.preventDefault()} className={`space-y-4 ${!canManageEvaluation ? 'opacity-90' : ''}`}>
                                                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                                                         <div>
@@ -3855,6 +3860,7 @@ export default function UserProfile({
                                                         </div>
                                                     )}
                                                 </form>
+                                                )}
                                             </CardContent>
                                         </Card>
                                     </TabsContent>

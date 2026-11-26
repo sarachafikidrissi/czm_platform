@@ -90,6 +90,15 @@ class PropositionRequest extends Model
             ->exists();
     }
 
+    /** An open request (see scopeOpen) involves this profile, on either side. */
+    public static function hasOpenRequestInvolving(int $userId): bool
+    {
+        return static::query()
+            ->open()
+            ->where(fn ($q) => $q->where('reference_user_id', $userId)->orWhere('compatible_user_id', $userId))
+            ->exists();
+    }
+
     public function referenceUser()
     {
         return $this->belongsTo(User::class, 'reference_user_id');

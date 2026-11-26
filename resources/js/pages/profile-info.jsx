@@ -98,6 +98,8 @@ export default function ProfileInfo() {
                 if ((formData.etatMatrimonial === 'divorce' || formData.etatMatrimonial === 'veuf') && formData.hasChildren === true) {
                     if (!formData.childrenCount || !formData.childrenGuardian) return false;
                 }
+                // Married men: no guardian question
+                if (formData.etatMatrimonial === 'marie' && formData.hasChildren === true && !formData.childrenCount) return false;
                 return true;
             case 3:
                 const situationMatrimonialeArray = Array.isArray(formData.situationMatrimonialeRecherche) 
@@ -422,7 +424,7 @@ export default function ProfileInfo() {
                         <div className="max-h-[600px] overflow-y-auto">
                             {currentStep === 1 && <PersonalInfo {...stepProps} gender={auth?.user?.gender} />}
                             {currentStep === 2 && <Details {...stepProps} gender={auth?.user?.gender} />}
-                            {currentStep === 3 && <PartnerInfo {...stepProps} />}
+                            {currentStep === 3 && <PartnerInfo {...stepProps} gender={auth?.user?.gender} />}
                             {currentStep === 4 && <UploadPicture {...stepProps} />}
                         </div>
                     </div>

@@ -1,4 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -47,7 +48,7 @@ export default function StaffBillsList() {
                                             onClick={() => router.visit(`/staff/bills/${bill.id}`)}
                                         >
                                             <div className="text-sm font-medium text-slate-900">
-                                                {bill.member_name ?? '—'}
+                                                <ProfileLink user={{ id: bill.member_id, name: bill.member_name, username: bill.member_username }} />
                                             </div>
                                             <div className="text-sm text-slate-700">{bill.bill_number}</div>
                                             <div className="text-sm">{formatDate(bill.bill_date)}</div>

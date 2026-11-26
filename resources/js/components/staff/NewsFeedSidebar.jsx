@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { AlertTriangle, ArrowRightLeft, Calendar, ClipboardList, HandCoins, Hourglass, User } from 'lucide-react';
 import { Link } from '@inertiajs/react';
@@ -664,10 +665,11 @@ export default function NewsFeedSidebar({ statistics, role }) {
                             };
 
                             return (
-                                <Link
+                                <ProfileLink
                                     key={member.id}
-                                    href={links.profile(member.username || member.id)}
-                                    className="flex items-start gap-3 rounded-2xl border border-black/5 bg-[#fbfaf9] p-3 shadow-sm transition-colors hover:bg-[#f7f4f2] focus-visible:outline-2 focus-visible:outline-[#890505]"
+                                    user={member}
+                                    className="block"
+                                    linkClassName="flex items-start gap-3 rounded-2xl border border-black/5 bg-[#fbfaf9] p-3 shadow-sm transition-colors hover:bg-[#f7f4f2] focus-visible:outline-2 focus-visible:outline-[#890505]"
                                 >
                                     <div className="bg-muted h-12 w-12 flex-shrink-0 overflow-hidden rounded-full">
                                         {member.profile_picture ? (
@@ -700,7 +702,7 @@ export default function NewsFeedSidebar({ statistics, role }) {
                                             {member.agency_name && <p className="text-muted-foreground text-xs">Agence: {member.agency_name}</p>}
                                         </div>
                                     </div>
-                                </Link>
+                                </ProfileLink>
                             );
                         })}
                     </CardContent>

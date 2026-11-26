@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Policies\UserProfileActionPolicy;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Crypt;
 
 class Profile extends Model
 {
@@ -53,6 +55,14 @@ class Profile extends Model
         'deactivation_reason',
     ];
 
+    /** Identity document: never serialized unless revealed with revealIdentityDocumentTo(). */
+    protected $hidden = [
+        'cin',
+        'cin_hash',
+        'identity_card_front_path',
+        'identity_card_front_hash',
+    ];
+
     protected $casts = [
         'pack_advantages' => 'array',
         'villes_recherche' => 'array',
@@ -64,6 +74,58 @@ class Profile extends Model
         'current_step' => 'integer',
         'age_minimum' => 'integer',
     ];
+
+    /**
+     * Marital statuses a profile may look for. A man looks for a woman, and a woman's profile is never
+     * "married" (see the step 2 rule), so that choice is dropped for him.
+     *
+     * @param  mixed  $situations  array, JSON string or single value, as the form sends it
+     * @return array<int, string>
+     */
+    public static function soughtSituations(mixed $situations, ?string $ownerGender): array
+    {
+        if (is_string($situations)) {
+            $decoded = json_decode($situations, true);
+            $situations = is_array($decoded) ? $decoded : [$situations];
+        }
+        $situations = is_array($situations) ? array_values(array_filter($situations)) : [];
+
+        return $ownerGender === 'male'
+            ? array_values(array_diff($situations, ['marie']))
+            : $situations;
+    }
+
+    /** Staff notes kept on the profile: only serialized for approved staff, on any page. */
+    private const STAFF_ONLY_FIELDS = ['notes', 'recommendations'];
+
+    public function getHidden()
+    {
+        return UserProfileActionPolicy::isApprovedStaff(auth()->user())
+            ? parent::getHidden()
+            : array_merge(parent::getHidden(), self::STAFF_ONLY_FIELDS);
+    }
+
+    /**
+     * Add the identity document (number in clear as cin_decrypted, card picture) to what is sent to this viewer,
+     * only when they may see it (UserProfileActionPolicy::viewIdentityDocument).
+     */
+    public function revealIdentityDocumentTo(?User $viewer, User $owner): void
+    {
+        if (! $viewer || ! app(UserProfileActionPolicy::class)->viewIdentityDocument($viewer, $owner)->allowed()) {
+            return;
+        }
+
+        $this->makeVisible(['cin', 'identity_card_front_path']);
+
+        if ($this->cin) {
+            try {
+                $this->cin_decrypted = Crypt::decryptString($this->cin);
+            } catch (\Exception $e) {
+                // Stored under a previous key: shown as not readable, never as plain text.
+                $this->cin_decrypted = null;
+            }
+        }
+    }
 
     public function matrimonialPack()
     {

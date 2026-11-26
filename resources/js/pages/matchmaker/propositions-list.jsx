@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -195,10 +196,7 @@ export default function PropositionsList() {
                                                     className="h-8 w-8 rounded-full object-cover"
                                                 />
                                                 <div>
-                                                    <div className="text-sm font-medium text-slate-900">{refUser?.name || '—'}</div>
-                                                    {refUser?.username && (
-                                                        <div className="text-xs text-muted-foreground">@{refUser.username}</div>
-                                                    )}
+                                                    <ProfileLink user={refUser} nameClassName="text-sm font-medium text-slate-900" />
                                                 </div>
                                             </div>
 
@@ -213,10 +211,7 @@ export default function PropositionsList() {
                                                     className="h-8 w-8 rounded-full object-cover"
                                                 />
                                                 <div>
-                                                    <div className="text-sm font-medium text-slate-900">{compUser?.name || '—'}</div>
-                                                    {compUser?.username && (
-                                                        <div className="text-xs text-muted-foreground">@{compUser.username}</div>
-                                                    )}
+                                                    <ProfileLink user={compUser} nameClassName="text-sm font-medium text-slate-900" />
                                                 </div>
                                             </div>
 

@@ -10,6 +10,9 @@ use Carbon\Carbon;
 
 class MatchmakingService
 {
+    /** Statuses a matchmaking result may have: validated profiles only, never a prospect. */
+    public const CANDIDATE_STATUSES = ['member', 'client', 'client_expire'];
+
     /**
      * Get eligible prospects for matchmaking entry page
      * These are users ready to be matched (User A candidates)
@@ -124,7 +127,7 @@ class MatchmakingService
         $query = User::role('user')
             ->where('id', '!=', $userAId)
             ->where('gender', $targetGender)
-            ->whereIn('status', ['member', 'client', 'client_expire'])
+            ->whereIn('status', self::CANDIDATE_STATUSES)
             ->whereHas('profile', function($q) {
                 $q->where('is_completed', true)
                   ->where('account_status', 'active');

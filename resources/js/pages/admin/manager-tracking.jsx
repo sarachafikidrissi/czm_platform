@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '@/layouts/app-layout';
@@ -193,7 +194,7 @@ export default function ManagerTracking() {
                                         </div>
                                         <CardContent className="p-4 space-y-3">
                                             <div>
-                                                <h3 className="font-semibold text-lg">{prospect.name}</h3>
+                                                <h3 className="font-semibold text-lg"><ProfileLink user={prospect} /></h3>
                                             </div>
                                             
                                             <div className="flex items-start gap-2 text-sm text-muted-foreground">
@@ -260,7 +261,7 @@ export default function ManagerTracking() {
                                     <TableBody>
                                         {prospectsData.map((prospect) => (
                                             <TableRow key={prospect.id}>
-                                                <TableCell className="font-medium">{prospect.name}</TableCell>
+                                                <TableCell className="font-medium"><ProfileLink user={prospect} inTable /></TableCell>
                                                 <TableCell>{prospect.email || 'N/A'}</TableCell>
                                                 <TableCell className="hidden md:table-cell">{prospect.phone || 'N/A'}</TableCell>
                                                 <TableCell className="hidden lg:table-cell">{getLocation(prospect)}</TableCell>

@@ -1,4 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -50,7 +51,7 @@ export default function MesRdvs() {
                 ) : (
                     <Card className="border border-rose-100/60 shadow-sm">
                         <CardContent className="p-0">
-                            <div className="hidden grid-cols-[1fr_1fr_1fr_120px_140px_80px_140px] gap-4 border-b bg-rose-50/60 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-rose-900 lg:grid">
+                            <div className="hidden grid-cols-[90px_minmax(0,2fr)_minmax(0,1fr)_120px_140px_80px_140px] gap-4 border-b bg-rose-50/60 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-rose-900 xl:grid">
                                 <div>Date</div>
                                 <div>Avec qui</div>
                                 <div>Matchmaker</div>
@@ -69,41 +70,28 @@ export default function MesRdvs() {
                                     return (
                                         <div
                                             key={rdv.id}
-                                            className="grid cursor-pointer grid-cols-1 gap-3 px-5 py-4 transition-colors hover:bg-rose-50/40 lg:grid-cols-[1fr_1fr_1fr_120px_140px_80px_140px]"
+                                            className="grid cursor-pointer grid-cols-1 gap-3 px-5 py-4 transition-colors hover:bg-rose-50/40 xl:grid-cols-[90px_minmax(0,2fr)_minmax(0,1fr)_120px_140px_80px_140px]"
                                             onClick={() => router.visit(`/mes-rdvs/${rdv.id}`)}
                                         >
                                             <div className="text-sm text-slate-700">
-                                                <span className="text-xs font-semibold uppercase text-slate-400 lg:hidden">Date: </span>
+                                                <span className="text-xs font-semibold uppercase text-slate-400 xl:hidden">Date: </span>
                                                 {new Date(rdv.created_at).toLocaleDateString('fr-FR')}
                                             </div>
 
                                             <div className="flex items-center gap-2">
-                                                <span className="text-xs font-semibold uppercase text-slate-400 lg:hidden">Avec: </span>
+                                                <span className="text-xs font-semibold uppercase text-slate-400 xl:hidden">Avec: </span>
                                                 {other ? (
                                                     <>
                                                         <img
                                                             src={getProfilePicture(other)}
                                                             alt={other.name}
-                                                            className="h-8 w-8 rounded-full object-cover"
+                                                            className="h-8 w-8 shrink-0 rounded-full object-cover"
                                                         />
                                                         <div>
-                                                            {other.username ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        router.visit(`/profile/${other.username}`);
-                                                                    }}
-                                                                    className="text-left text-sm font-medium text-slate-900 transition-colors hover:text-[#890505] hover:underline"
-                                                                >
-                                                                    {other.name}
-                                                                </button>
-                                                            ) : (
-                                                                <div className="text-sm font-medium text-slate-900">{other.name}</div>
-                                                            )}
-                                                            {other.username && (
-                                                                <div className="text-xs text-muted-foreground">@{other.username}</div>
-                                                            )}
+                                                            <ProfileLink
+                                                                user={other}
+                                                                nameClassName="text-sm font-medium text-slate-900 transition-colors hover:text-[#890505]"
+                                                            />
                                                         </div>
                                                     </>
                                                 ) : (
@@ -112,7 +100,7 @@ export default function MesRdvs() {
                                             </div>
 
                                             <div className="flex items-center gap-1 text-sm text-slate-700">
-                                                <span className="text-xs font-semibold uppercase text-slate-400 lg:hidden">Matchmaker: </span>
+                                                <span className="text-xs font-semibold uppercase text-slate-400 xl:hidden">Matchmaker: </span>
                                                 {rdv.matchmaker?.name ?? '—'}
                                             </div>
 

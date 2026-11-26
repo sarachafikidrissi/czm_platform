@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -167,14 +168,7 @@ export default function EvaluatedUsers() {
                                                 <TableRow key={item.id}>
                                                     <TableCell>
                                                         <div className="flex flex-col">
-                                                            <span className="font-medium">
-                                                                {item.user?.name || 'N/A'}
-                                                            </span>
-                                                            {item.user?.username && (
-                                                                <span className="text-sm text-muted-foreground">
-                                                                    @{item.user.username}
-                                                                </span>
-                                                            )}
+                                                            <ProfileLink user={item.user} inTable fallback="N/A" nameClassName="font-medium" usernameClassName="text-sm" />
                                                         </div>
                                                     </TableCell>
                                                     <TableCell>

@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
@@ -113,13 +114,7 @@ export default function SubscriptionShow() {
                     <Card className="border border-rose-100/60 shadow-sm">
                         <CardContent className="py-4 text-sm">
                             Membre :{' '}
-                            <button
-                                type="button"
-                                className="font-medium text-[#890505] hover:underline"
-                                onClick={() => router.visit(`/profile/${subscription.member.username}`)}
-                            >
-                                {subscription.member.name}
-                            </button>
+                            <ProfileLink user={subscription.member} nameClassName="font-medium text-[#890505]" />
                         </CardContent>
                     </Card>
                 )}

@@ -61,10 +61,11 @@ function MemberOption({ member, checked, onPick, t, showSuggestedTag = false }) 
                 </span>
             )}
             <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">
+                <span className="block text-sm font-semibold break-words">
                     {member.name}
                     {member.age ? `, ${t('profile.requestPropositionAge', { age: member.age })}` : ''}
                 </span>
+                {member.username && <span className="block text-xs break-all text-muted-foreground">@{member.username}</span>}
                 {blockedText ? (
                     <span className={`mt-0.5 inline-flex items-center gap-1 text-xs font-bold ${member.pending && !member.blocked_reason ? 'text-amber-700' : 'text-gray-500'}`}>
                         {member.pending && !member.blocked_reason ? <Clock className="h-3 w-3" aria-hidden /> : <Lock className="h-3 w-3" aria-hidden />}

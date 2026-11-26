@@ -347,6 +347,7 @@ class DashboardController extends Controller
                 return [
                     'id' => $client->id,
                     'name' => $client->name,
+                    'username' => $client->username,
                     'email' => $client->email,
                     'phone' => $client->phone,
                     'expirationDate' => $subscription ? $subscription->subscription_end->format('d/m/Y') : null,

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { dashboardLinks } from '@/lib/dashboard-links';
 import { usePage, Link } from '@inertiajs/react';
 import axios from 'axios';
@@ -285,7 +286,7 @@ function MatchMakerDashboardContent({ expiringClients = [] }) {
                             <div className="space-y-1">
                                 {expiringClients.map((client) => (
                                     <div key={client.id} className="text-sm text-warning-foreground">
-                                        <strong>{client.name}</strong> - {t('dashboard.expiresOn')} {client.expirationDate}
+                                        <ProfileLink user={client} nameClassName="font-bold" /> - {t('dashboard.expiresOn')} {client.expirationDate}
                                         {client.packName && ` (${client.packName})`}
                                         {client.email && ` - ${client.email}`}
                                     </div>

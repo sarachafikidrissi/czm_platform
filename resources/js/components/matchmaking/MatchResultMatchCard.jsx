@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -49,7 +50,7 @@ export default function MatchResultMatchCard({
     referencePendingResponsePropositionId = null,
     activePairCancelPropositionId = null,
 }) {
-    const titleClass = compactTypography ? 'truncate text-base font-semibold text-foreground' : 'truncate text-lg font-semibold text-foreground';
+    const titleClass = compactTypography ? 'text-base font-semibold text-foreground' : 'text-lg font-semibold text-foreground';
     const emailClass = compactTypography ? 'mt-0.5 truncate text-xs text-muted-foreground' : 'mt-0.5 truncate text-sm text-muted-foreground';
 
     const requestStatusForLabel = match.can_propose_from_request ? match.proposition_request_status : null;
@@ -91,19 +92,20 @@ export default function MatchResultMatchCard({
             onClick={() => onCardClick(match)}
         >
             <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 flex-1 items-start gap-4">
+                {/* The score goes under the name when the card is too narrow for both. */}
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-[min(100%,13rem)] flex-1 items-start gap-4">
                         <img
                             src={getProfilePicture(match.user, match.profile)}
                             alt={match.user.name}
                             className="h-14 w-14 shrink-0 rounded-full object-cover sm:h-16 sm:w-16"
                         />
                         <div className="min-w-0 flex-1">
-                            <CardTitle className={titleClass}>{match.user.name}</CardTitle>
+                            <CardTitle className={titleClass}><ProfileLink user={match.user} /></CardTitle>
                             <CardDescription className={emailClass}>{match.user.email}</CardDescription>
                         </div>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-0.5">
+                    <div className="ml-auto flex shrink-0 flex-col items-end gap-0.5">
                         <span className={`text-xl font-bold ${getScoreColor(match.score)}`}>
                             <TrendingUp className="mr-1 inline-block h-5 w-5 align-middle" />
                             {Number(match.score).toFixed(1)}%

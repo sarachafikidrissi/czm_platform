@@ -1,4 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -93,7 +94,7 @@ export default function CreateSubscription() {
                     </Button>
                     <h1 className="text-2xl font-bold">Créer un Abonnement</h1>
                     <p className="text-muted-foreground mt-1">
-                        Créez une facture pour {user.name}. L'abonnement sera créé après paiement.
+                        Créez une facture pour <ProfileLink user={user} nameClassName="font-medium" />. L'abonnement sera créé après paiement.
                     </p>
                 </div>
 

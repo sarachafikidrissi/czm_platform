@@ -1,4 +1,5 @@
 import { Alert, AlertTitle } from '@/components/ui/alert';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -479,7 +480,7 @@ export function ProspectProfileActionsModals({
                                     <span className="absolute right-0 bottom-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
                                 </div>
                                 <div>
-                                    <div className="text-sm font-semibold text-slate-900">{selectedUserForInfo.name}</div>
+                                    <div className="text-sm font-semibold text-slate-900"><ProfileLink user={selectedUserForInfo} /></div>
                                     <div className="text-muted-foreground text-xs">
                                         <span className="text-md font-bold">Email : </span>
                                         {selectedUserForInfo.email}

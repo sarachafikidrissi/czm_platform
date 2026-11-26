@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import MatchResultMatchCard from '@/components/matchmaking/MatchResultMatchCard';
 import MatchmakingProposeRequestModals from '@/components/matchmaking/MatchmakingProposeRequestModals';
 import MatchmakerRespondToPropositionDialog from '@/components/matchmaking/MatchmakerRespondToPropositionDialog';
@@ -606,7 +607,7 @@ export default function MatchmakingResults({ userA, matches: initialMatches, def
                         <div className="min-w-0">
                             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Résultats de Matchmaking</h1>
                             <p className="mt-1 text-sm text-muted-foreground sm:text-base">
-                                Profils compatibles pour {userA?.name}
+                                Profils compatibles pour {userA?.name}{userA?.username ? ` (@${userA.username})` : ''}
                             </p>
                         </div>
                     </div>
@@ -655,7 +656,7 @@ export default function MatchmakingResults({ userA, matches: initialMatches, def
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <h3 className="font-semibold text-foreground">{userA.name}</h3>
+                                        <h3 className="font-semibold text-foreground"><ProfileLink user={userA} /></h3>
                                         {userA.profile?.religion && (
                                             <Badge className="rounded-md bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
                                                 {String(userA.profile.religion).toUpperCase()}
@@ -748,7 +749,7 @@ export default function MatchmakingResults({ userA, matches: initialMatches, def
                         {resultsBrowser.total === 0 && !resultsBrowser.loading && (
                             <p className="py-10 text-center text-sm text-muted-foreground">Aucun profil ne correspond à cette recherche.</p>
                         )}
-                        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid gap-5 grid-cols-[repeat(auto-fill,minmax(min(100%,max(17rem,calc((100%-2.5rem)/3))),1fr))]">
                             {paginatedMatches.map((match) => {
                                 const isActivePairCard =
                                     Boolean(userA?.proposition?.exists || userA?.rdv?.exists) &&
@@ -812,7 +813,7 @@ export default function MatchmakingResults({ userA, matches: initialMatches, def
                                     className="w-16 h-16 rounded-full object-cover"
                                 />
                                 <div className="flex-1">
-                                    <h3 className="font-semibold text-lg">{selectedMatch.user.name}</h3>
+                                    <h3 className="font-semibold text-lg"><ProfileLink user={selectedMatch.user} /></h3>
                                     <p className="text-sm text-muted-foreground">{selectedMatch.user.email}</p>
                                     <div className="mt-2 flex items-center gap-4 text-sm">
                                         {getAge(selectedMatch.profile) && (

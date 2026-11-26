@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useMemo, useState } from 'react';
 import axios from 'axios';
 import AppLayout from '@/layouts/app-layout';
@@ -168,11 +169,10 @@ export default function PropositionRequests() {
                                                                 <img
                                                                     src={getProfilePicture(refUser)}
                                                                     alt={refUser?.name}
-                                                                    className="h-8 w-8 rounded-full object-cover"
+                                                                    className="h-8 w-8 shrink-0 rounded-full object-cover"
                                                                 />
                                                                 <div>
-                                                                    <div className="font-medium">{refUser?.name || '-'}</div>
-                                                                    <div className="text-xs text-muted-foreground">@{refUser?.username}</div>
+                                                                    <ProfileLink user={refUser} inTable className="block" nameClassName="font-medium" />
                                                                     {refHasActive && (
                                                                         <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">
                                                                             <AlertTriangle className="h-2.5 w-2.5" />
@@ -187,11 +187,10 @@ export default function PropositionRequests() {
                                                                 <img
                                                                     src={getProfilePicture(compUser)}
                                                                     alt={compUser?.name}
-                                                                    className="h-8 w-8 rounded-full object-cover"
+                                                                    className="h-8 w-8 shrink-0 rounded-full object-cover"
                                                                 />
                                                                 <div>
-                                                                    <div className="font-medium">{compUser?.name || '-'}</div>
-                                                                    <div className="text-xs text-muted-foreground">@{compUser?.username}</div>
+                                                                    <ProfileLink user={compUser} inTable className="block" nameClassName="font-medium" />
                                                                     {compHasActive && (
                                                                         <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">
                                                                             <AlertTriangle className="h-2.5 w-2.5" />

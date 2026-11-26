@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '@/layouts/app-layout';
@@ -387,7 +388,7 @@ export default function ManagerProspectsDispatch() {
                                                         onCheckedChange={() => toggleProspect(p.id)}
                                                     />
                                                 </TableCell>
-                                                <TableCell className="px-5 font-medium">{p.name}</TableCell>
+                                                <TableCell className="px-5 font-medium"><ProfileLink user={p} inTable /></TableCell>
                                                 <TableCell className="px-5">{p.email || 'N/A'}</TableCell>
                                                 <TableCell className="hidden px-5 md:table-cell">{p.phone || 'N/A'}</TableCell>
                                                 <TableCell className="hidden px-5 lg:table-cell">{p.city || 'N/A'}</TableCell>
@@ -570,7 +571,7 @@ export default function ManagerProspectsDispatch() {
                                     </div>
                                     <div className="flex w-full flex-col items-center gap-4 px-2 sm:flex-row sm:items-start sm:px-0">
                                         <div className="flex-1 text-center sm:text-left">
-                                            <h2 className="break-words text-lg font-semibold sm:text-xl">{selectedUserForInfo.name}</h2>
+                                            <h2 className="break-words text-lg font-semibold sm:text-xl"><ProfileLink user={selectedUserForInfo} /></h2>
                                             <p className="break-all text-xs text-muted-foreground sm:text-sm">{selectedUserForInfo.email}</p>
                                         </div>
                                         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">

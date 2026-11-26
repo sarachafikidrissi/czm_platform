@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Link } from '@inertiajs/react';
 import { AlertTriangle, Pencil } from 'lucide-react';
@@ -26,7 +27,7 @@ export default function ProspectIncompleteProfileAlert({ prospect, onClose }) {
                     </DialogTitle>
                     <DialogDescription>{t('profile.validateIncompleteBody')}</DialogDescription>
                 </DialogHeader>
-                {prospect?.name && <p className="text-sm font-semibold">{prospect.name}</p>}
+                {prospect?.name && <ProfileLink user={prospect} nameClassName="text-sm font-semibold" />}
                 <DialogFooter>
                     <Button type="button" variant="outline" onClick={onClose}>
                         {t('profile.validateIncompleteClose')}

@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { useMemo, useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Input } from '@/components/ui/input';
@@ -229,8 +230,8 @@ export default function ActivityHistoryIndex() {
                                         </AvatarFallback>
                                     </Avatar>
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-medium">{user.name}</p>
-                                        <p className="truncate text-xs text-muted-foreground">
+                                        <p className="break-words text-sm font-medium">{user.name}</p>
+                                        <p className="break-all text-xs text-muted-foreground">
                                             @{user.username} · {user.status}
                                         </p>
                                     </div>
@@ -263,7 +264,7 @@ export default function ActivityHistoryIndex() {
                                         <AvatarFallback>{headerUser.name?.charAt(0) || '?'}</AvatarFallback>
                                     </Avatar>
                                     <CardContent className="p-0">
-                                        <p className="text-sm font-semibold">{headerUser.name}</p>
+                                        <ProfileLink user={headerUser} nameClassName="text-sm font-semibold" />
                                         <p className="text-xs text-muted-foreground">
                                             Status: {headerUser.status || '—'} · ID: #{headerUser.id}
                                         </p>
@@ -294,7 +295,7 @@ export default function ActivityHistoryIndex() {
                                     Activity Timeline
                                 </h2>
                                 {headerUser && (
-                                    <span className="text-xs text-muted-foreground">{headerUser.name}</span>
+                                    <ProfileLink user={headerUser} nameClassName="text-xs text-muted-foreground" />
                                 )}
                             </div>
 

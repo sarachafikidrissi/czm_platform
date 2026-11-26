@@ -1,8 +1,10 @@
 import AppLayout from '@/layouts/app-layout';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Head, usePage, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
+import RegistrationInfoCard from '@/components/profile/RegistrationInfoCard';
 import { Button } from '@/components/ui/button';
 import Details from '../profile/details';
 import PartnerInfo from '../profile/partnerInfo';
@@ -10,7 +12,7 @@ import PersonalInfo from '../profile/personalInfo';
 import UploadPicture from '../profile/uploadPicture';
 
 export default function EditProspectProfile() {
-    const { prospect, profile } = usePage().props;
+    const { prospect, profile, canEditRegistrationInfo = false } = usePage().props;
     const { auth } = usePage().props;
     
     const { t } = useTranslation();
@@ -105,6 +107,8 @@ export default function EditProspectProfile() {
                 if ((formData.etatMatrimonial === 'divorce' || formData.etatMatrimonial === 'veuf') && formData.hasChildren === true) {
                     if (!formData.childrenCount || !formData.childrenGuardian) return false;
                 }
+                // Married men: no guardian question
+                if (formData.etatMatrimonial === 'marie' && formData.hasChildren === true && !formData.childrenCount) return false;
                 return true;
             case 3:
                 const situationMatrimonialeArray = Array.isArray(formData.situationMatrimonialeRecherche) 
@@ -288,7 +292,7 @@ export default function EditProspectProfile() {
                 <div className="flex flex-col items-center justify-center rounded-md bg-card/10 px-2 shadow-2xs sm:flex-row">
                     <div className="mb-8 text-center">
                         <h1 className="mb-2 text-3xl font-bold text-foreground">
-                            Éditer le profil de {prospect?.name}
+                            Éditer le profil de <ProfileLink user={prospect} fallback="" usernameClassName="text-center text-sm" />
                         </h1>
                         <p className="text-lg text-muted-foreground">
                             Remplissez ou modifiez le profil du prospect
@@ -305,6 +309,20 @@ export default function EditProspectProfile() {
                         )}
                     </div>
                 </div>
+
+                {canEditRegistrationInfo && (
+                    <RegistrationInfoCard
+                        prospect={prospect}
+                        maritalStatus={profile?.etatMatrimonial}
+                        onMaritalStatusSaved={(etatMatrimonial) =>
+                            setFormData((prev) => ({
+                                ...prev,
+                                etatMatrimonial,
+                                ...(etatMatrimonial === 'celibataire' ? { hasChildren: false, childrenCount: '', childrenGuardian: '' } : {}),
+                            }))
+                        }
+                    />
+                )}
 
                 {/* Progress bar */}
                 <div className="rounded-lg bg-card p-6 shadow-md">
@@ -353,7 +371,7 @@ export default function EditProspectProfile() {
                     <div className="max-h-[600px] overflow-y-auto">
                         {currentStep === 1 && <PersonalInfo {...stepProps} gender={prospect?.gender} />}
                         {currentStep === 2 && <Details {...stepProps} gender={prospect?.gender} />}
-                        {currentStep === 3 && <PartnerInfo {...stepProps} />}
+                        {currentStep === 3 && <PartnerInfo {...stepProps} gender={prospect?.gender} />}
                         {currentStep === 4 && <UploadPicture {...stepProps} />}
                     </div>
                 </div>

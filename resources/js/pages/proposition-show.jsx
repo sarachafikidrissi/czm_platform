@@ -1,4 +1,5 @@
 import PropositionRespondForm from '@/components/proposition/PropositionRespondForm';
+import ProfileLink from '@/components/profile/ProfileLink';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import {
     Dialog,
@@ -126,34 +127,15 @@ function ProfileRow({ user, label }) {
                 </Avatar>
                 <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                        {profileUrl ? (
-                            <Link
-                                href={profileUrl}
-                                className="break-words text-base font-semibold leading-snug text-slate-900 transition-colors hover:text-[#890505] hover:underline"
-                            >
-                                {user.name}
-                            </Link>
-                        ) : (
-                            <h3 className="break-words text-base font-semibold leading-snug text-slate-900">{user.name}</h3>
-                        )}
+                        <h3 className="text-base font-semibold leading-snug text-slate-900">
+                            <ProfileLink user={user} nameClassName="transition-colors hover:text-[#890505]" usernameClassName="text-sm" />
+                        </h3>
                         {user.status && (
                             <Badge variant="outline" className="shrink-0 text-xs">
                                 {MEMBER_STATUS_LABELS[user.status] || user.status}
                             </Badge>
                         )}
                     </div>
-                    {user.username && (
-                        profileUrl ? (
-                            <Link
-                                href={profileUrl}
-                                className="block truncate text-sm text-muted-foreground transition-colors hover:text-[#890505] hover:underline"
-                            >
-                                @{user.username}
-                            </Link>
-                        ) : (
-                            <p className="truncate text-sm text-muted-foreground">@{user.username}</p>
-                        )
-                    )}
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                         {genderLabel && (
                             <span className="flex items-center gap-1">

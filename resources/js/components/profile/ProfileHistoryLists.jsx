@@ -1,4 +1,5 @@
 import { Card, CardContent } from '@/components/ui/card';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Link } from '@inertiajs/react';
 import axios from 'axios';
@@ -59,13 +60,7 @@ function Person({ person }) {
                 </span>
             )}
             <div className="min-w-0">
-                {person.username ? (
-                    <Link href={`/profile/${person.username}`} className="font-semibold text-[#890505] underline-offset-2 hover:underline">
-                        {person.name}
-                    </Link>
-                ) : (
-                    <span className="font-semibold">{person.name}</span>
-                )}
+                <ProfileLink user={person} inTable nameClassName="font-semibold text-[#890505] underline-offset-2" />
             </div>
         </div>
     );

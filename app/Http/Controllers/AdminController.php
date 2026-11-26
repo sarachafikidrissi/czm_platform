@@ -163,6 +163,9 @@ class AdminController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(10)
             ->withQueryString();
+        // Identity document for the validation form (admin page)
+        $prospects->each(fn ($prospect) => $prospect->profile?->revealIdentityDocumentTo(Auth::user(), $prospect));
+
         $agencies = Agency::query()->get(['id','name','country','city']);
         $assignees = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['matchmaker', 'manager']))
             ->where('approval_status', 'approved')
@@ -461,7 +464,7 @@ class AdminController extends Controller
     public function createStaff(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:255|unique:users', // users.name is unique in the database
             'email' => 'required|string|lowercase|email|max:255|unique:users',
             'phone' => 'required|string|max:20',
             'city' => 'required|string|max:120',
@@ -1232,6 +1235,11 @@ class AdminController extends Controller
         $existingUser = User::where('email', $appointmentRequest->email)->first();
         if ($existingUser) {
             return redirect()->back()->with('error', 'A user with this email already exists. Please use a different email or contact the existing user.');
+        }
+
+        // users.name is unique in the database
+        if (User::where('name', $appointmentRequest->name)->exists()) {
+            return redirect()->back()->with('error', 'A user with this name already exists. Please contact the existing user or change the name of the request.');
         }
 
         $username = UsernameGenerator::fromName($appointmentRequest->name, $appointmentRequest->email);

@@ -53,6 +53,22 @@ class UserProfileActionPolicy
         return $cache[$viewer->id];
     }
 
+    /**
+     * Staff whose account is in use: an admin, or a matchmaker / manager approved by an admin.
+     * Staff can register themselves and are logged in while still pending, so the role alone proves nothing.
+     */
+    public static function isApprovedStaff(?User $viewer): bool
+    {
+        return $viewer !== null && ($viewer->hasRole('admin')
+            || ($viewer->hasAnyRole(['manager', 'matchmaker']) && $viewer->approval_status === 'approved'));
+    }
+
+    /** Both belong to the same agency. Two accounts without an agency do not. */
+    private static function sameAgency(User $subject, User $viewer): bool
+    {
+        return $viewer->agency_id !== null && (int) $subject->agency_id === (int) $viewer->agency_id;
+    }
+
     public static function isAssignedTo(User $subject, User $viewer): bool
     {
         return $subject->assigned_matchmaker_id !== null
@@ -96,6 +112,34 @@ class UserProfileActionPolicy
         }
 
         return $this->denyOwnership($subject, $viewer);
+    }
+
+    /** Read the matchmaker notes of a profile: every approved matchmaker, manager or admin, never a member. */
+    public function viewNotes(User $viewer, User $subject): Response
+    {
+        return self::isApprovedStaff($viewer) && (int) $viewer->id !== (int) $subject->id
+            ? Response::allow()
+            : Response::deny('Action réservée au personnel.');
+    }
+
+    /**
+     * See a profile's identity document (number and card picture): an admin, the matchmaker or manager it is
+     * assigned to, or a manager of its agency (its matchmaker's agency when it has none).
+     */
+    public function viewIdentityDocument(User $viewer, User $subject): Response
+    {
+        if (! self::isApprovedStaff($viewer)) {
+            return Response::deny('Action réservée au personnel.');
+        }
+        if ($viewer->hasRole('admin') || self::isAssignedTo($subject, $viewer)) {
+            return Response::allow();
+        }
+
+        $agencyId = $subject->agency_id ?? $subject->assignedMatchmaker?->agency_id;
+
+        return $viewer->hasRole('manager') && $viewer->agency_id !== null && $agencyId !== null && (int) $agencyId === (int) $viewer->agency_id
+            ? Response::allow()
+            : $this->denyOwnership($subject, $viewer);
     }
 
     /** Mirrors MatchmakerController::acceptRejectedProspect. */
@@ -202,6 +246,10 @@ class UserProfileActionPolicy
             return Response::allow();
         }
 
+        if (! self::isApprovedStaff($viewer)) {
+            return Response::deny('Votre compte n\'est pas encore validé.');
+        }
+
         $incompleteProfile = ! $subject->profile || ! $subject->profile->is_completed;
         $isMemberOrClient = in_array($subject->status, ['member', 'client', 'client_expire'], true);
 
@@ -219,7 +267,7 @@ class UserProfileActionPolicy
 
         if ($role === 'manager') {
             if ($subject->status === 'prospect' && ! $subject->assigned_matchmaker_id
-                && $subject->agency_id === $viewer->agency_id) {
+                && self::sameAgency($subject, $viewer)) {
                 return Response::allow();
             }
             if (self::isAssignedTo($subject, $viewer)) {

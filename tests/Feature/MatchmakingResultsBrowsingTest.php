@@ -149,7 +149,7 @@ class MatchmakingResultsBrowsingTest extends TestCase
         return $this->actingAs($viewer)->getJson(route('staff.match.search.profiles', ['userAId' => $userA->id] + $params));
     }
 
-    public function test_search_covers_the_whole_base_and_flags_profiles_that_cannot_be_proposed(): void
+    public function test_search_lists_validated_profiles_only_and_flags_those_that_cannot_be_proposed(): void
     {
         $userA = $this->person('Salma Idrissi', 'female', $this->owner);
         $member = $this->person('Youssef Amrani', 'male', $this->otherMm, ['agency_id' => $this->rabat->id]);
@@ -162,17 +162,17 @@ class MatchmakingResultsBrowsingTest extends TestCase
         $staff->assignRole('user');
         $staff->assignRole('matchmaker');
 
-        $response = $this->searchFor($this->owner, $userA, ['q' => 'yous'])->assertOk()->assertJsonPath('total', 5);
+        $response = $this->searchFor($this->owner, $userA, ['q' => 'yous'])->assertOk()->assertJsonPath('total', 3);
         $rows = collect($response->json('data'))->keyBy('user.id');
 
         $this->assertNull($rows[$member->id]['restriction']);
         $this->assertArrayHasKey('score', $rows[$member->id]);
         $this->assertSame('Agence Rabat', $rows[$member->id]['agency']['name']);
-        $this->assertSame('prospect', $rows[$prospect->id]['restriction']['code']);
-        $this->assertSame('rejected', $rows[$rejected->id]['restriction']['code']);
+        $this->assertFalse($rows->has($prospect->id));
+        $this->assertFalse($rows->has($rejected->id));
         $this->assertSame('deactivated', $rows[$deactivated->id]['restriction']['code']);
         $this->assertSame('incomplete', $rows[$incomplete->id]['restriction']['code']);
-        foreach ([$prospect, $rejected, $deactivated, $incomplete] as $flagged) {
+        foreach ([$deactivated, $incomplete] as $flagged) {
             $this->assertFalse($rows[$flagged->id]['can_propose']);
             $this->assertFalse($rows[$flagged->id]['can_propose_from_request']);
         }

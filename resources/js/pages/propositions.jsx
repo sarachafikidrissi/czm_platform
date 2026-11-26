@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import ProfileLink from '@/components/profile/ProfileLink';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
@@ -95,23 +96,10 @@ export default function PropositionsPage() {
                                                             className="h-8 w-8 rounded-full object-cover"
                                                         />
                                                         <div>
-                                                            {other.username ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        router.visit(`/profile/${other.username}`);
-                                                                    }}
-                                                                    className="text-left text-sm font-medium text-slate-900 transition-colors hover:text-[#890505] hover:underline"
-                                                                >
-                                                                    {other.name}
-                                                                </button>
-                                                            ) : (
-                                                                <div className="text-sm font-medium text-slate-900">{other.name}</div>
-                                                            )}
-                                                            {other.username && (
-                                                                <div className="text-xs text-muted-foreground">@{other.username}</div>
-                                                            )}
+                                                            <ProfileLink
+                                                                user={other}
+                                                                nameClassName="text-sm font-medium text-slate-900 transition-colors hover:text-[#890505]"
+                                                            />
                                                         </div>
                                                     </>
                                                 ) : (
