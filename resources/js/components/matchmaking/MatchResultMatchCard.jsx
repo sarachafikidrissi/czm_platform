@@ -17,6 +17,7 @@ import {
     getAge,
     getLocation,
     getScoreColor,
+    getRdvStatusLabel,
     getRequestButtonLabel,
     MATCH_PRIMARY,
 } from '@/lib/matchmaking-result-display';
@@ -36,6 +37,7 @@ import CreateRdvModal from '@/components/rdv/CreateRdvModal';
  * @param {boolean} [props.referenceActivePairMode] Reference user has an active proposition; show only cancel/respond for this counterpart card
  * @param {number | null} [props.referencePendingResponsePropositionId] Proposition id for matchmaker respond on behalf of reference user
  * @param {number | null} [props.activePairCancelPropositionId] Proposition id to cancel for this active pair
+ * @param {string | null} [props.activePairStatus] Status of the reference profile with this partner ("RDV réussi", …)
  */
 export default function MatchResultMatchCard({
     match,
@@ -49,6 +51,7 @@ export default function MatchResultMatchCard({
     referenceActivePairMode = false,
     referencePendingResponsePropositionId = null,
     activePairCancelPropositionId = null,
+    activePairStatus = null,
 }) {
     const titleClass = compactTypography ? 'text-base font-semibold text-foreground' : 'text-lg font-semibold text-foreground';
     const emailClass = compactTypography ? 'mt-0.5 truncate text-xs text-muted-foreground' : 'mt-0.5 truncate text-sm text-muted-foreground';
@@ -61,6 +64,13 @@ export default function MatchResultMatchCard({
     const activeCancelId =
         match.can_cancel === false || hasExistingRdv ? null : (activePairCancelPropositionId ?? cancellableId);
     const [confirmActivePairCancel, setConfirmActivePairCancel] = useState(false);
+
+    // This profile already has an RDV in progress / successful (with anyone): its action button says so.
+    const ownRdvLabel = getRdvStatusLabel(match.rdv_status);
+    const ownRdvClass =
+        match.rdv_status === 'reussi'
+            ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-50'
+            : 'bg-amber-50 text-amber-700 hover:bg-amber-50';
 
     const requestDisabledForActiveCompatible = Boolean(match.proposition?.exists);
     const requestButtonDisabled = requestStatusForLabel === 'pending' || requestDisabledForActiveCompatible;
@@ -194,6 +204,14 @@ export default function MatchResultMatchCard({
                     </div>
                 ) : referenceActivePairMode ? (
                     <div className="flex flex-col gap-2">
+                        {activePairStatus && (
+                            <Badge
+                                variant="secondary"
+                                className={`w-full justify-center rounded-lg py-2.5 text-sm ${activePairStatus === 'RDV réussi' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}
+                            >
+                                {activePairStatus}
+                            </Badge>
+                        )}
                         {referencePendingResponsePropositionId && onOpenRespondDialog && (
                             <Button
                                 type="button"
@@ -255,7 +273,7 @@ export default function MatchResultMatchCard({
                                 {match.is_recreation_context ? 'Re-créer un RDV' : 'Créer un RDV'}
                             </Button>
                         )}
-                        {!canCreateRdvLocal && rdvExistsLocal && (
+                        {!canCreateRdvLocal && rdvExistsLocal && (rdvSuccessBadgeKind || !activePairStatus) && (
                             <Badge variant="secondary" className="w-full rounded-lg py-2.5 text-sm">
                                 {rdvSuccessBadgeKind === 'recreated' ? 'RDV re-créé' : 'RDV créé'}
                             </Badge>
@@ -274,7 +292,14 @@ export default function MatchResultMatchCard({
                     </div>
                 ) : (
                     <>
-                {!match.isAssignedToMe && match.assigned_matchmaker && (
+                {!match.isAssignedToMe && match.assigned_matchmaker && ownRdvLabel && (
+                    <Button variant="outline" disabled className={`w-full rounded-t-lg py-2.5 text-sm font-medium disabled:opacity-100 ${ownRdvClass}`}>
+                        <CalendarPlus className="mr-2 h-4 w-4 shrink-0" aria-hidden />
+                        {ownRdvLabel}
+                    </Button>
+                )}
+
+                {!match.isAssignedToMe && match.assigned_matchmaker && !ownRdvLabel && (
                     requestDisabledForActiveCompatible ? (
                         <Tooltip>
                             <TooltipTrigger asChild>
@@ -321,7 +346,14 @@ export default function MatchResultMatchCard({
                     )
                 )}
 
-                {match.isAssignedToMe && (
+                {match.isAssignedToMe && ownRdvLabel && match.proposition_status !== 'pending' && (
+                    <Button disabled className={`w-full rounded-t-lg py-2.5 text-sm font-medium disabled:opacity-100 ${ownRdvClass}`}>
+                        <CalendarPlus className="mr-2 h-4 w-4 shrink-0" aria-hidden />
+                        {ownRdvLabel}
+                    </Button>
+                )}
+
+                {match.isAssignedToMe && !(ownRdvLabel && match.proposition_status !== 'pending') && (
                     <Button
                         className={`w-full py-2.5 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none ${
                             match.proposition_status === 'pending' || !canPropose

@@ -137,6 +137,24 @@ class MatchmakingResultsPayloadService
         foreach ($compatibleIds as $cid) {
             $compatibleRecipientActiveMap[(int) $cid] = Proposition::hasActiveProposition((int) $cid);
         }
+        // Each profile's own RDV in progress / successful (with anyone): the card names it instead of "Proposer".
+        // Same record as Rdv::activeOrSuccessfulSnapshotForUser (the latest one).
+        $ownRdvStatusMap = [];
+        if ($compatibleIds !== []) {
+            $ownRdvs = Rdv::query()
+                ->whereIn('status', [Rdv::STATUS_EN_COURS, Rdv::STATUS_REUSSI])
+                ->where(fn ($q) => $q->whereIn('reference_user_id', $compatibleIds)->orWhereIn('compatible_user_id', $compatibleIds))
+                ->orderByDesc('id')
+                ->get(['reference_user_id', 'compatible_user_id', 'status']);
+            foreach ($ownRdvs as $rdv) {
+                foreach ([(int) $rdv->reference_user_id, (int) $rdv->compatible_user_id] as $involved) {
+                    if (in_array($involved, $compatibleIds, false) && ! isset($ownRdvStatusMap[$involved])) {
+                        $ownRdvStatusMap[$involved] = (string) $rdv->status;
+                    }
+                }
+            }
+        }
+
         $compatibleHasBlockingRdvMap = [];
         foreach ($compatibleIds as $cid) {
             $compatibleHasBlockingRdvMap[(int) $cid] = Rdv::query()
@@ -450,7 +468,7 @@ class MatchmakingResultsPayloadService
             $successfulRdvCompatIds = $successfulRdvMap;
         }
 
-        return array_map(function ($match) use ($referenceUserId, $statusMap, $requestMetaMap, $propositionStatusMap, $userAHasActiveProposition, $compatibleRecipientActiveMap, $compatibleHasBlockingRdvMap, $pairActions, $mutualInterestedCompatIds, $closedOnlyRecreationCompatIds, $failedRdvIdForClosedRecreationCompat, $bothAcceptedCompatIds, $rdvExistsCompatIds, $successfulRdvCompatIds, $failedEchecCompatIds, $recreationAllowedCompatIds, $assignmentInfo) {
+        return array_map(function ($match) use ($ownRdvStatusMap, $referenceUserId, $statusMap, $requestMetaMap, $propositionStatusMap, $userAHasActiveProposition, $compatibleRecipientActiveMap, $compatibleHasBlockingRdvMap, $pairActions, $mutualInterestedCompatIds, $closedOnlyRecreationCompatIds, $failedRdvIdForClosedRecreationCompat, $bothAcceptedCompatIds, $rdvExistsCompatIds, $successfulRdvCompatIds, $failedEchecCompatIds, $recreationAllowedCompatIds, $assignmentInfo) {
             $compatId = $match['user']->id;
             $requestMeta = $requestMetaMap[$compatId] ?? null;
             $canProposeFromRequest = ($requestMeta['status'] ?? null) === 'accepted';
@@ -508,6 +526,7 @@ class MatchmakingResultsPayloadService
                 'is_recreation_context' => $isRecreationContext,
                 'recreate_from_failed_rdv_id' => $failedRdvIdForClosedRecreationCompat[$compatId] ?? null,
                 'rdv_exists' => $rdvExists,
+                'rdv_status' => $ownRdvStatusMap[$compatId] ?? null,
             ];
         }, $matches);
     }

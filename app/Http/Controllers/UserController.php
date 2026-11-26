@@ -463,7 +463,7 @@ class UserController extends Controller
             if ($canViewStaffData && $user->status !== 'prospect' && $user->profile && $user->profile->is_completed) {
                 try {
                     $matchmakingService = new MatchmakingService;
-                    $result = $matchmakingService->findMatches($user->id);
+                    $result = $matchmakingService->findMatches($user->id, [], false, true, true);
                     $matchmakingAppliedFilters = $result['appliedFilters'] ?? [];
                     // "Filtres de recherche" drawer: same rule as the results page / filters endpoint.
                     $canFilterMatchmaking = app(UserProfileActionPolicy::class)->viewMatchmakingResults($currentUser, $user)->allowed();

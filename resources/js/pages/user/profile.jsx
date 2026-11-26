@@ -31,7 +31,7 @@ import MatchmakingProposeRequestModals from '@/components/matchmaking/Matchmakin
 import MatchmakerRespondToPropositionDialog from '@/components/matchmaking/MatchmakerRespondToPropositionDialog';
 import { useMatchmakingProposeRequestFlow } from '@/hooks/use-matchmaking-propose-request-flow';
 // Candidate photo helper, renamed: this page has its own getProfilePicture() for the visited profile.
-import { getProfilePicture as getMatchProfilePicture, getAge, getLocation, getScoreColor } from '@/lib/matchmaking-result-display';
+import { getProfilePicture as getMatchProfilePicture, getAge, getLocation, getScoreColor, getEngagedPairStatusLabel } from '@/lib/matchmaking-result-display';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@/hooks/use-toast';
 import { propositionToastFr, rdvToastFr } from '@/lib/proposition-toast-messages';
@@ -2454,6 +2454,11 @@ export default function UserProfile({
                                                                                         ? match.cancellable_proposition?.id ??
                                                                                           memberProposition?.proposition_id ??
                                                                                           null
+                                                                                        : null
+                                                                                }
+                                                                                activePairStatus={
+                                                                                    isActivePairCard
+                                                                                        ? getEngagedPairStatusLabel(user?.id, match.user?.id, memberProposition, memberRdv)
                                                                                         : null
                                                                                 }
                                                                             />

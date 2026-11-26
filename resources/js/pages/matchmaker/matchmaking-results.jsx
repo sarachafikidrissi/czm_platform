@@ -8,7 +8,7 @@ import { useMatchmakingFilters } from '@/hooks/use-matchmaking-filters';
 import MatchResultsToolbar, { MatchResultsPagination } from '@/components/matchmaking/MatchResultsToolbar';
 import { useMatchResultsBrowser } from '@/hooks/use-match-results-browser';
 import { useMatchmakingProposeRequestFlow } from '@/hooks/use-matchmaking-propose-request-flow';
-import { getProfilePicture, getAge, getLocation, getScoreColor } from '@/lib/matchmaking-result-display';
+import { getProfilePicture, getAge, getLocation, getScoreColor, getEngagedPairStatusLabel } from '@/lib/matchmaking-result-display';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent } from '@/components/ui/card';
@@ -110,7 +110,7 @@ export default function MatchmakingResults({ userA, matches: initialMatches, def
         };
 
         // Age compatibility
-        // Symmetric range: [userAAge - age_minimum, userAAge + age_minimum] (minimum 18)
+        // Same range as the score: age_minimum to age_maximum (absolute ages)
         // Default: [userAAge - 10, userAAge + 10] if no preference
         if (scoreDetails.age !== undefined) {
             const ageB = getAge(profileB);
@@ -118,10 +118,8 @@ export default function MatchmakingResults({ userA, matches: initialMatches, def
             if (ageA && ageB) {
                 const ageDiff = Math.abs(ageA - ageB);
                 let ageRange = '';
-                if (profileA.age_minimum) {
-                    const ageMinRange = Math.max(18, ageA - profileA.age_minimum);
-                    const ageMaxRange = ageA + profileA.age_minimum;
-                    ageRange = `Plage recherchée: ${ageMinRange}-${ageMaxRange} ans`;
+                if (profileA.age_minimum && profileA.age_maximum) {
+                    ageRange = `Plage recherchée: ${profileA.age_minimum}-${profileA.age_maximum} ans`;
                 } else {
                     const ageMinRange = Math.max(18, ageA - 10);
                     const ageMaxRange = ageA + 10;
@@ -139,10 +137,8 @@ export default function MatchmakingResults({ userA, matches: initialMatches, def
             const ageA = getAge(profileA);
             const ageB = getAge(profileB);
             let ageRange = '';
-            if (profileA.age_minimum) {
-                const ageMinRange = Math.max(18, ageA - profileA.age_minimum);
-                const ageMaxRange = ageA + profileA.age_minimum;
-                ageRange = `Plage recherchée: ${ageMinRange}-${ageMaxRange} ans`;
+            if (profileA.age_minimum && profileA.age_maximum) {
+                ageRange = `Plage recherchée: ${profileA.age_minimum}-${profileA.age_maximum} ans`;
             } else {
                 const ageMinRange = Math.max(18, ageA - 10);
                 const ageMaxRange = ageA + 10;
@@ -777,6 +773,11 @@ export default function MatchmakingResults({ userA, matches: initialMatches, def
                                             ? match.cancellable_proposition?.id ??
                                               userA?.proposition?.proposition_id ??
                                               null
+                                            : null
+                                    }
+                                    activePairStatus={
+                                        isActivePairCard
+                                            ? getEngagedPairStatusLabel(userA?.id, match.user?.id, userA?.proposition, userA?.rdv)
                                             : null
                                     }
                                 />

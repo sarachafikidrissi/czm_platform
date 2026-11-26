@@ -63,3 +63,31 @@ export function getRequestButtonLabel(status) {
     }
     return 'Demande de propositions';
 }
+
+/** Label of a profile's own RDV in progress / successful (match.rdv_status), or null. */
+export function getRdvStatusLabel(rdvStatus) {
+    if (rdvStatus === 'reussi') return 'RDV réussi';
+    if (rdvStatus === 'en_cours') return 'RDV en cours';
+    return null;
+}
+
+/**
+ * Status of the reference profile's engagement with this partner card: its RDV (in progress / successful),
+ * else its active proposition. Null when the card is not that partner.
+ * @param {number|string} referenceId
+ * @param {number|string} partnerId
+ * @param {{ exists?: boolean, status?: string, reference_user_id?: number, compatible_user_id?: number } | null | undefined} proposition
+ * @param {{ exists?: boolean, status?: string, reference_user_id?: number, compatible_user_id?: number } | null | undefined} rdv
+ */
+export function getEngagedPairStatusLabel(referenceId, partnerId, proposition, rdv) {
+    const isPartnerOf = (pair) =>
+        Boolean(pair?.exists) && [Number(pair.reference_user_id), Number(pair.compatible_user_id)].includes(Number(partnerId)) &&
+        [Number(pair.reference_user_id), Number(pair.compatible_user_id)].includes(Number(referenceId));
+    if (isPartnerOf(rdv)) return getRdvStatusLabel(rdv.status);
+    if (isPartnerOf(proposition)) {
+        return proposition.status === 'interested' || proposition.status === 'accepted'
+            ? 'Proposition en cours · acceptée'
+            : 'Proposition en cours · en attente de réponse';
+    }
+    return null;
+}

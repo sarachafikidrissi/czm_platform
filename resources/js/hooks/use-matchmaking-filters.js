@@ -1,14 +1,56 @@
 import axios from 'axios';
 import { useEffect, useMemo, useState } from 'react';
 
+// Every field of the drawer, empty. Each key must stay defined: an input whose value becomes undefined
+// switches from controlled to uncontrolled (React warning).
+const EMPTY_FILTERS = {
+    age_min: '',
+    age_max: '',
+    religion: '',
+    revenu_minimum: '',
+    niveau_etudes: '',
+    situation_professionnelle: '',
+    etat_matrimonial: [],
+    pays_recherche: [],
+    villes_recherche: [],
+    etat_sante: '',
+    fumeur: '',
+    buveur: '',
+    has_children: '',
+    origine: '',
+    logement: '',
+    taille_min: '',
+    taille_max: '',
+    poids_min: '',
+    poids_max: '',
+    pays_residence: '',
+    pays_origine: '',
+    ville_residence: '',
+    ville_origine: '',
+    situation_sante: [],
+    motorise: '',
+    children_count: '',
+    hijab_choice: '',
+    veil: '',
+    niqab_acceptance: '',
+    sport: '',
+    secteur: '',
+    polygamy: '',
+    foreign_marriage: '',
+    work_after_marriage: '',
+};
+
 /**
  * Advanced matchmaking filters ("Filtres de recherche"), shared by the results page and the profile tab.
  * Applying or resetting posts to /staff/match/filters/{userId} and hands the new matches to onResults.
+ * The drawer starts with the member's preferences. "Réinitialiser" clears every criterion: from then on only
+ * what the matchmaker sets counts (ignore_preferences), until the page brings new preferences.
  */
 export function useMatchmakingFilters({ userId, initialAppliedFilters, onResults }) {
     const [appliedFilters, setAppliedFilters] = useState(initialAppliedFilters || {});
     const [isLoading, setIsLoading] = useState(false);
     const [showFilters, setShowFilters] = useState(false);
+    const [preferencesCleared, setPreferencesCleared] = useState(false);
 
     // Countries and cities state
     const [countries, setCountries] = useState([]);
@@ -59,6 +101,7 @@ export function useMatchmakingFilters({ userId, initialAppliedFilters, onResults
     // Update filters when appliedFilters change
     useEffect(() => {
         setAppliedFilters(initialAppliedFilters || {});
+        setPreferencesCleared(false);
         
         // Handle etat_matrimonial - keep as array for multi-select
         let etatMatrimonial = [];
@@ -292,7 +335,10 @@ export function useMatchmakingFilters({ userId, initialAppliedFilters, onResults
     const handleApplyFilters = async () => {
         setIsLoading(true);
         try {
-            const response = await axios.post(`/staff/match/filters/${userId}`, filters);
+            const response = await axios.post(`/staff/match/filters/${userId}`, {
+                ...filters,
+                ...(preferencesCleared ? { ignore_preferences: true } : {}),
+            });
             onResults?.(response.data.matches);
             setAppliedFilters(response.data.appliedFilters);
             setShowFilters(false);
@@ -303,37 +349,16 @@ export function useMatchmakingFilters({ userId, initialAppliedFilters, onResults
         }
     };
 
-    // Reset filters to default
+    // Clear every criterion: the member's preferences are no longer applied either.
     const handleResetFilters = async () => {
         setIsLoading(true);
         try {
-            // Clear all filters
-            const emptyFilters = {};
-            const response = await axios.post(`/staff/match/filters/${userId}`, emptyFilters);
+            const response = await axios.post(`/staff/match/filters/${userId}`, { ignore_preferences: true });
             onResults?.(response.data.matches);
             setAppliedFilters(response.data.appliedFilters);
-            setFilters({
-                age_min: '',
-                age_max: '',
-                religion: '',
-                revenu_minimum: '',
-                niveau_etudes: '',
-                situation_professionnelle: '',
-                etat_matrimonial: [],
-                pays_recherche: [],
-                villes_recherche: [],
-                situation_sante: [],
-                etat_sante: '',
-                fumeur: '',
-                buveur: '',
-                has_children: '',
-                origine: '',
-                logement: '',
-                taille_min: '',
-                taille_max: '',
-                poids_min: '',
-                poids_max: '',
-            });
+            setPreferencesCleared(true);
+            setFilters({ ...EMPTY_FILTERS });
+            setSelectedCountryCodes([]);
             setShowFilters(false);
         } catch (error) {
             console.error('Error resetting filters:', error);

@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\Profile;
+use App\Models\Proposition;
+use App\Models\Rdv;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -12,6 +14,9 @@ class MatchmakingService
 {
     /** Statuses a matchmaking result may have: validated profiles only, never a prospect. */
     public const CANDIDATE_STATUSES = ['member', 'client', 'client_expire'];
+
+    /** Keys of the age range, applied apart from the other filters (see findMatches). */
+    private const AGE_FILTERS = ['age_min' => true, 'age_max' => true];
 
     /**
      * Get eligible prospects for matchmaking entry page
@@ -96,9 +101,13 @@ class MatchmakingService
      * @param int $userAId The ID of User A
      * @param array $filterOverrides Optional filter overrides from matchmaker
      * @param bool $useAndLogic If true, manual filters use AND logic (all must match). If false, uses OR logic (at least one must match)
+     * @param bool $usePreferences False once the matchmaker has reset the filters: only $filterOverrides count,
+     *                             User A's preferences are not added behind them.
+     * @param bool $withEngagedPartner True for the results screens: the partner of User A's active proposition or
+     *                                 RDV (in progress / successful) is always listed, whatever the filters.
      * @return array Contains matches, defaultFilters, and appliedFilters
      */
-    public function findMatches($userAId, $filterOverrides = [], $useAndLogic = false)
+    public function findMatches($userAId, $filterOverrides = [], $useAndLogic = false, bool $usePreferences = true, bool $withEngagedPartner = false)
     {
         $userA = User::with('profile')->findOrFail($userAId);
         $profileA = $userA->profile;
@@ -115,8 +124,8 @@ class MatchmakingService
             ? Carbon::parse($profileA->date_naissance)->age 
             : null;
 
-        // Initialize default filters from User A's preferences
-        $defaultFilters = $this->getDefaultFilters($profileA, $userAAge);
+        // Initialize default filters from User A's preferences (none once the matchmaker has reset the filters)
+        $defaultFilters = $usePreferences ? $this->getDefaultFilters($profileA, $userAAge) : [];
 
         // Merge with overrides (overrides take precedence)
         $appliedFilters = array_merge($defaultFilters, $filterOverrides);
@@ -138,7 +147,21 @@ class MatchmakingService
         // - Unchanged/default filters: OR logic (at least one must match)
         // - Manually changed filters: AND logic (all must match)
         // - Final result: (default OR filters) AND (manual AND filters)
-        $query = $this->applyFiltersMixed($query, $defaultFilters, $filterOverrides, $userAAge, $profileA);
+        // Age range: while the matchmaker has not changed it, User A's preferred range is one option among
+        // the others (like before any change). Once a different age is typed, the whole range shown in the
+        // drawer is a hard rule: every candidate is within it, both ages included.
+        if ($this->isAgeRangeChanged($defaultFilters, $filterOverrides)) {
+            $query = $this->applyFiltersMixed(
+                $query,
+                array_diff_key($defaultFilters, self::AGE_FILTERS),
+                array_diff_key($filterOverrides, self::AGE_FILTERS),
+                $userAAge,
+                $profileA
+            );
+            $query->whereHas('profile', fn ($q) => $this->constrainAge($q, $appliedFilters['age_min'] ?? null, $appliedFilters['age_max'] ?? null));
+        } else {
+            $query = $this->applyFiltersMixed($query, $defaultFilters, $filterOverrides, $userAAge, $profileA);
+        }
 
         // Get candidates
         $candidates = $query->get();
@@ -152,6 +175,11 @@ class MatchmakingService
 
         // Score and rank candidates
         $matches = $this->scoreAndRankMatches($candidates, $profileA, $userAAge);
+
+        // The screens then show only this partner: it must be there even outside the filters (age range included).
+        if ($withEngagedPartner) {
+            $matches = $this->withEngagedPartners($matches, (int) $userAId, $profileA, $userAAge);
+        }
         
         // Debug: Log final matches count
         Log::info('Matchmaking final matches', [
@@ -164,6 +192,65 @@ class MatchmakingService
             'appliedFilters' => $appliedFilters,
             'userA' => $userA,
         ];
+    }
+
+    /**
+     * Adds the partner(s) of User A's active proposition and in-progress / successful RDV when the filters left
+     * them out: the matchmaker must see who the profile is engaged with. Same records as the screens use
+     * (Proposition::activeSnapshotForUser, Rdv::activeOrSuccessfulSnapshotForUser).
+     */
+    private function withEngagedPartners(array $matches, int $userAId, $profileA, $userAAge): array
+    {
+        $listed = array_map(static fn ($m) => (int) $m['user']->id, $matches);
+        $partnerIds = [];
+        foreach ([Proposition::activeSnapshotForUser($userAId), Rdv::activeOrSuccessfulSnapshotForUser($userAId)] as $pair) {
+            if (! empty($pair['exists'])) {
+                $partnerIds[] = (int) $pair['reference_user_id'] === $userAId ? (int) $pair['compatible_user_id'] : (int) $pair['reference_user_id'];
+            }
+        }
+        $missing = array_values(array_diff(array_unique($partnerIds), $listed, [$userAId]));
+        if ($missing === []) {
+            return $matches;
+        }
+
+        $partners = User::with(['profile', 'assignedMatchmaker'])->whereKey($missing)->get();
+
+        return array_merge($this->scoreAndRankMatches($partners, $profileA, $userAAge), $matches);
+    }
+
+    /**
+     * True when the matchmaker typed an age bound that differs from User A's preference
+     * (or any age bound once the preferences are not used, after a reset).
+     */
+    private function isAgeRangeChanged(array $defaultFilters, array $filterOverrides): bool
+    {
+        foreach (array_keys(self::AGE_FILTERS) as $key) {
+            $typed = $filterOverrides[$key] ?? null;
+            if ($this->isEmptyValue($typed)) {
+                continue;
+            }
+            if (! array_key_exists($key, $defaultFilters) || $this->isFilterValueChanged($defaultFilters[$key], $typed)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Profiles aged from $min to $max, both included (either bound may be missing).
+     * Age >= min: born on or before today minus min years. Age <= max: born after today minus (max + 1) years.
+     */
+    private function constrainAge($query, $min, $max)
+    {
+        if ($min !== null && $min !== '') {
+            $query->where('date_naissance', '<=', Carbon::today()->subYearsNoOverflow((int) $min)->toDateString());
+        }
+        if ($max !== null && $max !== '') {
+            $query->where('date_naissance', '>', Carbon::today()->subYearsNoOverflow((int) $max + 1)->toDateString());
+        }
+
+        return $query;
     }
 
     /**
@@ -423,16 +510,7 @@ class MatchmakingService
     {
         // Age range match
         if (isset($filters['age_min']) || isset($filters['age_max'])) {
-            $query->whereHas('profile', function($q) use ($filters) {
-                if (isset($filters['age_min'])) {
-                    $minDate = Carbon::today()->subYears($filters['age_min'] + 1)->addDay();
-                    $q->where('date_naissance', '<=', $minDate);
-                }
-                if (isset($filters['age_max'])) {
-                    $maxDate = Carbon::today()->subYears($filters['age_max']);
-                    $q->where('date_naissance', '>=', $maxDate);
-                }
-            });
+            $query->whereHas('profile', fn ($q) => $this->constrainAge($q, $filters['age_min'] ?? null, $filters['age_max'] ?? null));
         }
 
         // Country match
@@ -724,16 +802,7 @@ class MatchmakingService
             // Age range match
             if (isset($filters['age_min']) || isset($filters['age_max'])) {
                 $hasAnyFilters = true;
-                $mainQuery->orWhereHas('profile', function($q) use ($filters) {
-                    if (isset($filters['age_min'])) {
-                        $minDate = Carbon::today()->subYears($filters['age_min'] + 1)->addDay();
-                        $q->where('date_naissance', '<=', $minDate);
-                    }
-                    if (isset($filters['age_max'])) {
-                        $maxDate = Carbon::today()->subYears($filters['age_max']);
-                        $q->where('date_naissance', '>=', $maxDate);
-                    }
-                });
+                $mainQuery->orWhereHas('profile', fn ($q) => $this->constrainAge($q, $filters['age_min'] ?? null, $filters['age_max'] ?? null));
             }
 
             // Country match
@@ -1073,16 +1142,14 @@ class MatchmakingService
             $details = [];
 
             // Age compatibility (+20 points)
-            // If User A has age_minimum preference: symmetric range [userAAge - age_minimum, userAAge + age_minimum] (minimum 18)
+            // Same range as the default filter: User A's age_minimum to age_maximum (absolute ages)
             // Default: [userAAge - 10, userAAge + 10] if no preference
             if ($profileA->date_naissance && $profileB->date_naissance && $userAAge) {
                 $ageB = Carbon::parse($profileB->date_naissance)->age;
-                
-                if ($profileA->age_minimum) {
-                    // Use symmetric range based on age_minimum preference
-                    $ageRange = $profileA->age_minimum;
-                    $ageMinRange = max(18, $userAAge - $ageRange);
-                    $ageMaxRange = $userAAge + $ageRange;
+
+                if ($profileA->age_minimum && $profileA->age_maximum) {
+                    $ageMinRange = $profileA->age_minimum;
+                    $ageMaxRange = $profileA->age_maximum;
                 } else {
                     // Default: [userAAge - 10, userAAge + 10]
                     $ageMinRange = max(18, $userAAge - 10);

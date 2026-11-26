@@ -3506,7 +3506,7 @@ class MatchmakerController extends Controller
         });
 
         try {
-            $result = $matchmakingService->findMatches($userAId, $filterOverrides);
+            $result = $matchmakingService->findMatches($userAId, $filterOverrides, false, true, true);
 
             $me = Auth::user();
 
@@ -3742,8 +3742,9 @@ class MatchmakerController extends Controller
         });
 
         try {
-            // Mixed logic: unchanged filters use OR, manually changed filters use AND
-            $result = $matchmakingService->findMatches($userAId, $filterOverrides);
+            // Mixed logic: unchanged filters use OR, manually changed filters use AND.
+            // After "Réinitialiser", only what the matchmaker sets counts: User A's preferences are not added.
+            $result = $matchmakingService->findMatches($userAId, $filterOverrides, false, ! $request->boolean('ignore_preferences'), true);
 
             $formattedMatches = MatchmakingResultsPayloadService::formatMatchesForMatchmaker(
                 $result['matches'],

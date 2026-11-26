@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SearchableMultiSelect } from '@/components/ui/searchable-multi-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const ETAT_MATRIMONIAL_OPTIONS = [
     { value: 'celibataire', label: 'Célibataire' },
@@ -52,6 +52,7 @@ export default function MatchmakingFiltersSheet({ filtersState, gender }) {
             <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto p-4">
                 <SheetHeader className="mb-6">
                     <SheetTitle>Filtres de recherche</SheetTitle>
+                    <SheetDescription>Les âges minimum et maximum sont inclus.</SheetDescription>
                 </SheetHeader>
 
                 <div className="grid grid-cols-1 gap-5">
