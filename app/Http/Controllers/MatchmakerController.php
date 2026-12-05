@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -844,16 +845,92 @@ class MatchmakerController extends Controller
             abort(403, 'You are not authorized to view this prospect\'s password.');
         }
 
-        $currentPassword = null;
-        if (! empty($prospect->password_reveal)) {
-            try {
-                $currentPassword = Crypt::decryptString($prospect->password_reveal);
-            } catch (\Exception $e) {
-                // Ignore if decrypt fails (e.g. key rotated)
-            }
+        return response()->json(['current_password' => self::savedPassword($prospect)]);
+    }
+
+    /**
+     * The password staff saved for this user (password_reveal), only while it is still the account's password:
+     * the user may have changed or reset it since, and the saved copy is never updated by those flows.
+     */
+    private static function savedPassword(User $user): ?string
+    {
+        if (empty($user->password_reveal)) {
+            return null;
         }
 
-        return response()->json(['current_password' => $currentPassword]);
+        try {
+            $password = Crypt::decryptString($user->password_reveal);
+
+            return Hash::check($password, $user->password) ? $password : null;
+        } catch (\Exception $e) {
+            return null; // e.g. key rotated, or a hash in another format
+        }
+    }
+
+    /**
+     * Send the login credentials email again (same people as the password change).
+     * Sends the password staff saved; when there is none still valid (self-registered member, password changed
+     * since...), a new password is generated and replaces the current one. Nothing changes if the email fails.
+     */
+    public function resendProspectCredentials($id)
+    {
+        $me = Auth::user();
+        $prospect = User::findOrFail($id);
+
+        // Members only (never a staff account, never a deactivated one), same people as the profile header action.
+        $check = app(UserProfileActionPolicy::class)->resendCredentials($me, $prospect);
+        if (! $check->allowed()) {
+            abort(403, $check->message() ?: 'Action non autorisée.');
+        }
+
+        // Protects the member's inbox and the hosting's hourly email limit.
+        $limiterKey = 'resend-credentials:'.$prospect->id;
+        if (RateLimiter::tooManyAttempts($limiterKey, 3)) {
+            $minutes = (int) ceil(RateLimiter::availableIn($limiterKey) / 60);
+
+            return redirect()->back()->withErrors([
+                'credentials' => "Les identifiants de ce profil ont déjà été envoyés plusieurs fois. Réessayez dans {$minutes} minute(s).",
+            ]);
+        }
+        RateLimiter::hit($limiterKey, 600);
+
+        try {
+            // Locked so two staff clicking at once send the same password, and rolled back if the email fails.
+            $generated = DB::transaction(function () use ($prospect) {
+                $user = User::query()->lockForUpdate()->findOrFail($prospect->id);
+
+                $password = self::savedPassword($user);
+                $generated = $password === null;
+                if ($generated) {
+                    $password = Str::password(12, symbols: false);
+                    $user->password = Hash::make($password);
+                    $user->password_reveal = Crypt::encryptString($password);
+                    $user->save();
+                }
+
+                Mail::to($user->email)->send(new ProspectCredentialsMail(
+                    name: $user->name,
+                    email: $user->email,
+                    password: $password,
+                ));
+
+                return $generated;
+            });
+        } catch (\Throwable $e) {
+            Log::warning('Failed to resend prospect credentials email.', [
+                'user_id' => $prospect->id,
+                'exception' => $e,
+            ]);
+
+            return redirect()->back()->withErrors([
+                'credentials' => "L'email n'a pas pu être envoyé à {$prospect->email}. Vérifiez que l'adresse est correcte et informez le prospect.",
+            ]);
+        }
+
+        // Shown in a toast by the page, not in the layout banner.
+        return redirect()->back()->with('credentials_sent', $generated
+            ? "Un nouveau mot de passe a été généré et envoyé à {$prospect->email}."
+            : "Identifiants envoyés à {$prospect->email}.");
     }
 
     public function validatedProspects(Request $request)
@@ -2232,11 +2309,17 @@ class MatchmakerController extends Controller
                 email: $user->email,
                 password: $password,
             ));
-        } catch (\Exception $e) {
-            // Don't fail the creation if email fails
+        } catch (\Throwable $e) {
+            // Don't fail the creation if email fails, but tell staff so they can inform the prospect
+            Log::warning('Failed to send prospect credentials email.', [
+                'user_id' => $user->id,
+                'exception' => $e,
+            ]);
+
+            return redirect()->route('staff.agency-prospects')->with('credentials_email_error', "Prospect créé, mais l'email avec les identifiants n'a pas pu être envoyé à {$user->email}. Vérifiez l'adresse et informez le prospect : vous pourrez renvoyer les identifiants depuis ses actions.");
         }
 
-        return redirect()->route('staff.agency-prospects')->with('success', 'Prospect créé avec succès. Les identifiants ont été envoyés par email.');
+        return redirect()->route('staff.agency-prospects')->with('success', "Prospect créé avec succès. Les identifiants ont été envoyés à {$user->email}.");
     }
 
     /**

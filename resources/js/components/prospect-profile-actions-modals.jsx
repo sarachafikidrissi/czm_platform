@@ -22,6 +22,7 @@ import {
     Eye,
     EyeOff,
     KeyRound,
+    Mail,
     Pencil,
     Phone,
     RefreshCw,
@@ -29,6 +30,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import ProspectIncompleteProfileAlert from '@/components/prospect-incomplete-profile-alert';
+import ResendCredentialsDialog from '@/components/resend-credentials-dialog';
+import CredentialsEmailFailedAlert from '@/components/credentials-email-failed-alert';
 import { useTranslation } from 'react-i18next';
 
 const PACK_ADVANTAGES = [
@@ -104,6 +107,7 @@ export function ProspectProfileActionsModals({
     canAcceptProspect,
     canTransferUser,
     canDeactivateAccount,
+    canResendCredentials,
     canMarkAsRappeler,
     handleReject,
     submitRejection,
@@ -114,6 +118,13 @@ export function ProspectProfileActionsModals({
     handleCopyLink,
     openPasswordDialog,
     handleUpdatePassword,
+    resendCredentialsOpen,
+    setResendCredentialsOpen,
+    resendingCredentials,
+    handleResendCredentials,
+    confirmResendCredentials,
+    credentialsEmailError,
+    setCredentialsEmailError,
     handleViewProfile,
     handleTransferClick,
     loadMatchmakersForTransfer,
@@ -599,6 +610,17 @@ export function ProspectProfileActionsModals({
                                     <KeyRound className="h-4 w-4 text-rose-700" />
                                     Changer le mot de passe
                                 </button>
+                                {canResendCredentials?.(selectedUserForInfo) && (
+                                    <button
+                                        type="button"
+                                        className="flex w-full items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                                        onClick={handleResendCredentials}
+                                        disabled={resendingCredentials}
+                                    >
+                                        <Mail className="h-4 w-4 text-rose-700" />
+                                        {resendingCredentials ? 'Envoi...' : 'Renvoyer les identifiants'}
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     className="flex w-full items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
@@ -777,6 +799,15 @@ export function ProspectProfileActionsModals({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <ResendCredentialsDialog
+                open={resendCredentialsOpen}
+                onOpenChange={setResendCredentialsOpen}
+                email={selectedUserForInfo?.email}
+                sending={resendingCredentials}
+                onConfirm={confirmResendCredentials}
+            />
+            <CredentialsEmailFailedAlert message={credentialsEmailError} onClose={() => setCredentialsEmailError(null)} />
 
             <Dialog open={transferDialogOpen} onOpenChange={setTransferDialogOpen}>
                 <DialogContent>

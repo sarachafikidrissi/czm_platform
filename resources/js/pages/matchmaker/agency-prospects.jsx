@@ -39,9 +39,16 @@ export default function AgencyProspects() {
         untreatedByStaff = [],
         auth,
         role: userRole,
+        flash,
     } = usePage().props;
     const prospectProfileActions = useProspectProfileActions({ services, matrimonialPacks, auth, userRole });
-    const { handleOpenActions } = prospectProfileActions;
+    const { handleOpenActions, setCredentialsEmailError } = prospectProfileActions;
+
+    // Prospect created but its credentials email failed: shown in the "Email non envoyé" alert modal.
+    const credentialsEmailFlash = flash?.credentials_email_error;
+    useEffect(() => {
+        if (credentialsEmailFlash) setCredentialsEmailError(credentialsEmailFlash);
+    }, [credentialsEmailFlash]);
     const [isLoading, setIsLoading] = useState(false);
 
     const withLoadingVisit = (options = {}) => {

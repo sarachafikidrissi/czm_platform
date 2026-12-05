@@ -73,6 +73,10 @@ export function useProspectProfileActions({ services = [], matrimonialPacks = []
     const [passwordConfirm, setPasswordConfirm] = useState('');
     const [passwordSubmitting, setPasswordSubmitting] = useState(false);
     const [passwordErrors, setPasswordErrors] = useState({});
+    const [resendCredentialsOpen, setResendCredentialsOpen] = useState(false);
+    const [resendingCredentials, setResendingCredentials] = useState(false);
+    // Message of the "Email non envoyé" alert modal (failed resend, or failed email after creating a prospect).
+    const [credentialsEmailError, setCredentialsEmailError] = useState(null);
 
     const [transferDialogOpen, setTransferDialogOpen] = useState(false);
     const [selectedProspectForTransfer, setSelectedProspectForTransfer] = useState(null);
@@ -193,6 +197,20 @@ export function useProspectProfileActions({ services = [], matrimonialPacks = []
     };
 
     const idsMatch = (left, right) => left != null && right != null && Number(left) === Number(right);
+
+    // Mirrors UserProfileActionPolicy::resendCredentials (the server still decides).
+    const canResendCredentials = (prospect) => {
+        if (!prospect || !userRole || prospect.profile?.account_status === 'desactivated') {
+            return false;
+        }
+        if (userRole === 'admin') {
+            return true;
+        }
+        if (idsMatch(prospect.assigned_matchmaker_id, userId)) {
+            return true;
+        }
+        return userRole === 'manager' && idsMatch(prospect.agency_id, userAgencyId);
+    };
 
     const canDeactivateAccount = (prospect) => {
         if (!prospect || prospect.profile?.account_status === 'desactivated') {
@@ -390,6 +408,32 @@ export function useProspectProfileActions({ services = [], matrimonialPacks = []
                     setPasswordErrors(formErrors);
                     setPasswordSubmitting(false);
                 },
+            },
+        );
+    };
+
+    const handleResendCredentials = () => {
+        if (selectedUserForInfo?.id) setResendCredentialsOpen(true);
+    };
+
+    const confirmResendCredentials = () => {
+        if (!selectedUserForInfo?.id || resendingCredentials) return;
+        setResendingCredentials(true);
+        router.post(
+            `/staff/prospects/${selectedUserForInfo.id}/resend-credentials`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: (page) => {
+                    setResendCredentialsOpen(false);
+                    setUserInfoModalOpen(false);
+                    showToast?.('Identifiants envoyés', page.props.flash?.credentials_sent || undefined, 'success');
+                },
+                onError: (formErrors) => {
+                    setResendCredentialsOpen(false);
+                    setCredentialsEmailError(formErrors.credentials || "Les identifiants n'ont pas pu être envoyés.");
+                },
+                onFinish: () => setResendingCredentials(false),
             },
         );
     };
@@ -609,6 +653,7 @@ export function useProspectProfileActions({ services = [], matrimonialPacks = []
         canAcceptProspect,
         canTransferUser,
         canDeactivateAccount,
+        canResendCredentials,
         canMarkAsRappeler,
         handleOpenActions,
         handleReject,
@@ -620,6 +665,13 @@ export function useProspectProfileActions({ services = [], matrimonialPacks = []
         handleCopyLink,
         openPasswordDialog,
         handleUpdatePassword,
+        resendCredentialsOpen,
+        setResendCredentialsOpen,
+        resendingCredentials,
+        handleResendCredentials,
+        confirmResendCredentials,
+        credentialsEmailError,
+        setCredentialsEmailError,
         handleViewProfile,
         handleTransferClick,
         loadMatchmakersForTransfer,

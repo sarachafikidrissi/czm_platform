@@ -21,7 +21,9 @@ class AuthenticatedSessionController extends Controller
     {
         return Inertia::render('auth/login', [
             'canResetPassword' => Route::has('password.request'),
-            'status' => $request->session()->get('status'),
+            // password_changed: sent here by AuthenticateSession after the user's password was changed elsewhere.
+            'status' => $request->session()->get('status')
+                ?? ($request->boolean('password_changed') ? 'Votre mot de passe a été modifié. Veuillez vous reconnecter.' : null),
         ]);
     }
 

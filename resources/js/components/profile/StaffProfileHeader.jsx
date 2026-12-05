@@ -23,6 +23,7 @@ import {
     FileText,
     Heart,
     Lock,
+    Mail,
     MoreHorizontal,
     Pencil,
     Phone,
@@ -57,6 +58,7 @@ const ACTIONS = {
     creerFacture: { group: 'fact', label: 'Créer une facture', icon: CreditCard },
     marquerClient: { group: 'fact', label: 'Marquer comme client', icon: BadgeCheck },
     modifier: { group: 'dossier', label: 'Modifier le profil', icon: Pencil },
+    renvoyerIdentifiants: { group: 'dossier', label: 'Renvoyer les identifiants', icon: Mail },
     historique: { group: 'dossier', label: "Historique d'activité", icon: FileText },
 };
 

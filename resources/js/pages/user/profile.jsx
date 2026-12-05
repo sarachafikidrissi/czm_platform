@@ -44,6 +44,8 @@ import AcceptedRequestProposeModal from '@/components/matchmaking/AcceptedReques
 import RequestPropositionDialog from '@/components/matchmaking/RequestPropositionDialog';
 import ProspectMatchmakingNotice from '@/components/matchmaking/ProspectMatchmakingNotice';
 import StaffProfileHeader, { hasOwnershipEffect, OwnershipEffectNote } from '@/components/profile/StaffProfileHeader';
+import ResendCredentialsDialog from '@/components/resend-credentials-dialog';
+import CredentialsEmailFailedAlert from '@/components/credentials-email-failed-alert';
 
 export default function UserProfile({
     user,
@@ -950,6 +952,26 @@ export default function UserProfile({
     const [deactivateDialogOpen, setDeactivateDialogOpen] = useState(false);
     const [reactivateProspectDialogOpen, setReactivateProspectDialogOpen] = useState(false);
     const [statusReason, setStatusReason] = useState('');
+    const [resendCredentialsOpen, setResendCredentialsOpen] = useState(false);
+    const [resendingCredentials, setResendingCredentials] = useState(false);
+    const [credentialsEmailError, setCredentialsEmailError] = useState(null);
+
+    const confirmResendCredentials = () => {
+        if (resendingCredentials) return;
+        setResendingCredentials(true);
+        router.post(`/staff/prospects/${user.id}/resend-credentials`, {}, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                setResendCredentialsOpen(false);
+                showToast('Identifiants envoyés', page.props.flash?.credentials_sent || undefined, 'success');
+            },
+            onError: (errors) => {
+                setResendCredentialsOpen(false);
+                setCredentialsEmailError(errors.credentials || "Les identifiants n'ont pas pu être envoyés.");
+            },
+            onFinish: () => setResendingCredentials(false),
+        });
+    };
 
     // Actions from the staff profile header. Each one reuses the flow the old "Actions du membre" card used.
     const handleHeaderAction = (key, payload = null) => {
@@ -1012,6 +1034,9 @@ export default function UserProfile({
                 break;
             case 'historique':
                 router.visit(`/staff/prospects/${user.id}/activity`);
+                break;
+            case 'renvoyerIdentifiants':
+                setResendCredentialsOpen(true);
                 break;
             case 'demander':
                 setRequestPropositionOpen(true);
@@ -4317,6 +4342,14 @@ export default function UserProfile({
                 </DialogContent>
             </Dialog>
             {profileAbilities?.actions?.validerProspect?.allowed && <ProspectProfileActionsModals {...prospectValidation} />}
+            <ResendCredentialsDialog
+                open={resendCredentialsOpen}
+                onOpenChange={setResendCredentialsOpen}
+                email={user?.email}
+                sending={resendingCredentials}
+                onConfirm={confirmResendCredentials}
+            />
+            <CredentialsEmailFailedAlert message={credentialsEmailError} onClose={() => setCredentialsEmailError(null)} />
         </AppLayout>
     );
 }

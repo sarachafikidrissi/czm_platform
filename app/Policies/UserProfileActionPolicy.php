@@ -285,6 +285,35 @@ class UserProfileActionPolicy
         return Response::allow();
     }
 
+    /**
+     * Mirrors MatchmakerController::resendProspectCredentials (same people as the password change):
+     * an admin, the assigned matchmaker / manager, or a manager of the profile's agency.
+     * Never a staff account, never a deactivated account (it cannot log in).
+     */
+    public function resendCredentials(User $viewer, User $subject): Response
+    {
+        $role = self::primaryRole($viewer);
+
+        if (! in_array($role, ['matchmaker', 'manager', 'admin'], true) || ! self::isApprovedStaff($viewer)) {
+            return Response::deny('Action réservée au personnel.');
+        }
+
+        if ($subject->hasAnyRole(['admin', 'manager', 'matchmaker'])) {
+            return Response::deny('Action non autorisée.');
+        }
+
+        if (self::isDeactivated($subject)) {
+            return Response::deny('Compte désactivé : activez-le avant de renvoyer les identifiants.');
+        }
+
+        if ($role === 'admin' || self::isAssignedTo($subject, $viewer)
+            || ($role === 'manager' && self::sameAgency($subject, $viewer))) {
+            return Response::allow();
+        }
+
+        return $this->denyOwnership($subject, $viewer);
+    }
+
     /** Mirrors ActivityHistoryController::forUser (viewUserActivities gate). */
     public function viewActivity(User $viewer, User $subject): Response
     {
@@ -474,6 +503,7 @@ class UserProfileActionPolicy
 
         // Dossier
         $set('modifier', true, $this->editProfile($viewer, $subject));
+        $set('renvoyerIdentifiants', ! $deactivated, $this->resendCredentials($viewer, $subject));
         $set('historique', true, $this->viewActivity($viewer, $subject));
 
         $main = null;

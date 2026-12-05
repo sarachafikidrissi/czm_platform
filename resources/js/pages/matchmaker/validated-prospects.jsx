@@ -18,6 +18,8 @@ import { LayoutGrid, Table2, Mail, MapPin, CheckCircle, Pencil, TestTube, Link a
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getCommercialCodeDisplay } from '@/lib/heard-about';
+import ResendCredentialsDialog from '@/components/resend-credentials-dialog';
+import CredentialsEmailFailedAlert from '@/components/credentials-email-failed-alert';
 
 const DOCUMENT_TYPE_OPTIONS = [
     { value: 'cin', label: 'CIN' },
@@ -129,6 +131,9 @@ export default function ValidatedProspects() {
     const [passwordConfirm, setPasswordConfirm] = useState('');
     const [passwordSubmitting, setPasswordSubmitting] = useState(false);
     const [passwordErrors, setPasswordErrors] = useState({});
+    const [resendCredentialsOpen, setResendCredentialsOpen] = useState(false);
+    const [resendingCredentials, setResendingCredentials] = useState(false);
+    const [credentialsEmailError, setCredentialsEmailError] = useState(null);
 
     // Transfer dialog state
     const [transferDialogOpen, setTransferDialogOpen] = useState(false);
@@ -612,6 +617,32 @@ export default function ValidatedProspects() {
                 setPasswordErrors(errors);
                 setPasswordSubmitting(false);
             },
+        });
+    };
+
+    // Mirrors UserProfileActionPolicy::resendCredentials (the server still decides).
+    const canResendCredentials = (member) => {
+        if (!member || !userRole || member.profile?.account_status === 'desactivated') return false;
+        if (userRole === 'admin') return true;
+        if (member.assigned_matchmaker_id != null && Number(member.assigned_matchmaker_id) === Number(userId)) return true;
+        return userRole === 'manager' && member.agency_id != null && Number(member.agency_id) === Number(userAgencyId);
+    };
+
+    const confirmResendCredentials = () => {
+        if (!selectedUserForInfo?.id || resendingCredentials) return;
+        setResendingCredentials(true);
+        router.post(`/staff/prospects/${selectedUserForInfo.id}/resend-credentials`, {}, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                setResendCredentialsOpen(false);
+                setUserInfoModalOpen(false);
+                showToast?.('Identifiants envoyés', page.props.flash?.credentials_sent || undefined, 'success');
+            },
+            onError: (errors) => {
+                setResendCredentialsOpen(false);
+                setCredentialsEmailError(errors.credentials || "Les identifiants n'ont pas pu être envoyés.");
+            },
+            onFinish: () => setResendingCredentials(false),
         });
     };
     
@@ -1769,6 +1800,17 @@ export default function ValidatedProspects() {
                                     <KeyRound className="h-4 w-4 text-rose-700" />
                                     Changer le mot de passe
                                 </button>
+                                {canResendCredentials(selectedUserForInfo) && (
+                                    <button
+                                        type="button"
+                                        className="flex w-full items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                                        onClick={() => setResendCredentialsOpen(true)}
+                                        disabled={resendingCredentials}
+                                    >
+                                        <Mail className="h-4 w-4 text-rose-700" />
+                                        {resendingCredentials ? 'Envoi...' : 'Renvoyer les identifiants'}
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     className="flex w-full items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
@@ -1974,6 +2016,15 @@ export default function ValidatedProspects() {
             </Dialog>
 
             {/* Password update Dialog */}
+            <ResendCredentialsDialog
+                open={resendCredentialsOpen}
+                onOpenChange={setResendCredentialsOpen}
+                email={selectedUserForInfo?.email}
+                sending={resendingCredentials}
+                onConfirm={confirmResendCredentials}
+            />
+            <CredentialsEmailFailedAlert message={credentialsEmailError} onClose={() => setCredentialsEmailError(null)} />
+
             <Dialog open={passwordDialogOpen} onOpenChange={(open) => { setPasswordDialogOpen(open); if (!open) { setPasswordOld(''); setShowOldPassword(false); setPasswordNew(''); setPasswordConfirm(''); setPasswordErrors({}); } }}>
                 <DialogContent className="w-[95vw] sm:w-full sm:max-w-md rounded-2xl border border-slate-200/70 bg-white p-5 sm:p-6 shadow-2xl">
                     <DialogHeader>
