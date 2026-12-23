@@ -104,6 +104,9 @@ class PostController extends Controller
             if (! $request->media_url) {
                 return redirect()->back()->withErrors(['media_url' => 'Please provide a YouTube URL for YouTube posts.']);
             }
+            if (! $this->getYouTubeVideoId($request->media_url)) {
+                return redirect()->back()->withErrors(['media_url' => "Lien YouTube non reconnu. Collez le lien d'une vidéo, d'un Short ou d'un direct YouTube."]);
+            }
         }
 
         $mediaUrl = $request->media_url;
@@ -150,16 +153,17 @@ class PostController extends Controller
         return redirect()->back()->with('success', 'Post created successfully!');
     }
 
+    /** Id of the video in a normal, Shorts, live, embed or youtu.be link. Same pattern as resources/js/lib/youtube.js. */
+    private function getYouTubeVideoId($url)
+    {
+        return preg_match('/(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]+)/', (string) $url, $matches) ? $matches[1] : null;
+    }
+
     private function getYouTubeThumbnail($url)
     {
-        if (! $url) {
-            return null;
-        }
-        if (preg_match('/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/', $url, $matches)) {
-            return "https://img.youtube.com/vi/{$matches[1]}/maxresdefault.jpg";
-        }
+        $videoId = $this->getYouTubeVideoId($url);
 
-        return null;
+        return $videoId ? "https://img.youtube.com/vi/{$videoId}/maxresdefault.jpg" : null;
     }
 
     public function like(Request $request)

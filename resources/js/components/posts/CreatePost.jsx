@@ -3,17 +3,20 @@ import { router, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
+import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ImageIcon, VideoIcon, TypeIcon, X, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
+import { getYouTubeThumbnail, getYouTubeVideoId, YOUTUBE_URL_ERROR } from '@/lib/youtube';
 
 export default function CreatePost() {
     const { auth } = usePage().props;
     const [content, setContent] = useState('');
     const [type, setType] = useState('text');
     const [mediaUrl, setMediaUrl] = useState('');
+    const [mediaUrlError, setMediaUrlError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedImages, setSelectedImages] = useState([]);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -51,6 +54,10 @@ export default function CreatePost() {
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        if (type === 'youtube' && !getYouTubeVideoId(mediaUrl)) {
+            setMediaUrlError(YOUTUBE_URL_ERROR);
+            return;
+        }
         setIsSubmitting(true);
 
         const formData = new FormData();
@@ -84,16 +91,11 @@ export default function CreatePost() {
                 setCurrentImageIndex(0);
                 setIsSubmitting(false);
             },
-            onError: () => {
+            onError: (errors) => {
+                setMediaUrlError(errors.media_url || '');
                 setIsSubmitting(false);
             }
         });
-    };
-
-    const getYouTubeThumbnail = (url) => {
-        if (!url) return null;
-        const videoId = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/);
-        return videoId ? `https://img.youtube.com/vi/${videoId[1]}/maxresdefault.jpg` : null;
     };
 
     return (
@@ -271,10 +273,14 @@ export default function CreatePost() {
                                     id="youtube-url"
                                     type="url"
                                     value={mediaUrl}
-                                    onChange={(e) => setMediaUrl(e.target.value)}
+                                    onChange={(e) => {
+                                        setMediaUrl(e.target.value);
+                                        setMediaUrlError('');
+                                    }}
                                     placeholder="https://www.youtube.com/watch?v=..."
                                     required
                                 />
+                                <InputError className="mt-2" message={mediaUrlError} />
                             </div>
                         </TabsContent>
                     </Tabs>

@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Heart, MessageCircle, Trash2, Edit2, X, Send } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
+import { getYouTubeVideoId } from '@/lib/youtube';
 import axios from 'axios';
 
 const profileHref = (person) => (person ? `/profile/${person.username || person.id}` : null);
@@ -580,10 +581,7 @@ export default function PostCard({ post, activity }) {
         return `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || '')}&background=dc2626&color=fff`;
     };
 
-    const getYouTubeVideoId = (url) => {
-        const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/);
-        return match ? match[1] : null;
-    };
+    const youTubeVideoId = post?.type === 'youtube' ? getYouTubeVideoId(post.media_url) : null;
 
     // Post author opens their profile; without a known author, no link (avoids an Inertia visit to "#").
     const authorHref = profileHref(displayUser);
@@ -693,11 +691,11 @@ export default function PostCard({ post, activity }) {
                     </div>
                 )}
 
-                {!isActivity && post?.type === 'youtube' && post?.media_url && (
+                {!isActivity && youTubeVideoId && (
                     <div className="mb-4">
                         <div className="bg-muted relative aspect-video w-full overflow-hidden rounded-lg">
                             <iframe
-                                src={`https://www.youtube.com/embed/${getYouTubeVideoId(post.media_url)}`}
+                                src={`https://www.youtube.com/embed/${youTubeVideoId}`}
                                 title="YouTube video"
                                 className="h-full w-full"
                                 frameBorder="0"

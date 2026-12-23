@@ -6,16 +6,19 @@ import NewsFeedSidebar from '@/components/staff/NewsFeedSidebar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
+import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ImageIcon, VideoIcon, TypeIcon, X, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
+import { getYouTubeThumbnail, getYouTubeVideoId, YOUTUBE_URL_ERROR } from '@/lib/youtube';
 
 export default function StaffNewsFeed({ feed, statistics }) {
     const { auth } = usePage().props;
     const [content, setContent] = useState('');
     const [type, setType] = useState('text');
     const [mediaUrl, setMediaUrl] = useState('');
+    const [mediaUrlError, setMediaUrlError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedImages, setSelectedImages] = useState([]);
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -55,6 +58,10 @@ export default function StaffNewsFeed({ feed, statistics }) {
         e.preventDefault();
         // Allow submission if there's content, images, or YouTube URL
         if (!content.trim() && selectedImages.length === 0 && !mediaUrl) return;
+        if (type === 'youtube' && !getYouTubeVideoId(mediaUrl)) {
+            setMediaUrlError(YOUTUBE_URL_ERROR);
+            return;
+        }
         
         setIsSubmitting(true);
 
@@ -89,16 +96,11 @@ export default function StaffNewsFeed({ feed, statistics }) {
                 setCurrentImageIndex(0);
                 setIsSubmitting(false);
             },
-            onError: () => {
+            onError: (errors) => {
+                setMediaUrlError(errors.media_url || '');
                 setIsSubmitting(false);
             }
         });
-    };
-
-    const getYouTubeThumbnail = (url) => {
-        if (!url) return null;
-        const videoId = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/);
-        return videoId ? `https://img.youtube.com/vi/${videoId[1]}/maxresdefault.jpg` : null;
     };
 
     const { props } = usePage();
@@ -294,9 +296,13 @@ export default function StaffNewsFeed({ feed, statistics }) {
                                                 id="youtube-url"
                                                 type="url"
                                                 value={mediaUrl}
-                                                onChange={(e) => setMediaUrl(e.target.value)}
+                                                onChange={(e) => {
+                                                    setMediaUrl(e.target.value);
+                                                    setMediaUrlError('');
+                                                }}
                                                 placeholder="https://www.youtube.com/watch?v=..."
                                             />
+                                            <InputError className="mt-2" message={mediaUrlError} />
                                         </div>
                                     </TabsContent>
                                 </Tabs>
